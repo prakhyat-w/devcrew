@@ -40,7 +40,7 @@ Or inside a Claude Code session (v2.1.275 or later):
 
 In the VS Code extension, type `/plugins` in the chat panel, add the `prakhyat-w/devcrew` marketplace, and install **devcrew**.
 
-**Requirements:** Claude Code (CLI or VS Code extension) on a paid Claude plan, `git`, the [GitHub CLI](https://cli.github.com) signed in with `gh auth login`, Python 3.9+, and `sh`. On Windows, use WSL or Git Bash.
+**Requirements:** Claude Code (CLI or VS Code extension) on a paid Claude plan, `git`, the [GitHub CLI](https://cli.github.com) signed in with `gh auth login`, Python 3.10+, and `sh`. On Windows, use WSL or Git Bash.
 
 ## Quick start
 
