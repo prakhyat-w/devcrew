@@ -1,0 +1,19 @@
+{
+  "name": "devcrew",
+  "displayName": "devcrew",
+  "description": "A coordinator, a code writer and a strict code reviewer that plan, build and ship your project as reviewed PRs, with hard test gates and a run log that measures the work.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Prakhyat Wadhwa"
+  },
+  "homepage": "https://github.com/prakhyat-w/devcrew",
+  "repository": "https://github.com/prakhyat-w/devcrew",
+  "license": "MIT",
+  "keywords": [
+    "multi-agent",
+    "code-review",
+    "workflow",
+    "github"
+  ],
+  "icon": "./.claude-plugin/icon.png"
+}

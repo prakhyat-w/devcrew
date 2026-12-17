@@ -1,0 +1,172 @@
+"""Summarize .devcrew/runs.jsonl as a Markdown report.
+
+Usage: python3 stats.py [--project DIR] [--out FILE] [--json]
+"""
+
+import argparse
+import json
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+TOKEN_KEYS = ("input", "cache_write", "cache_read", "output")
+
+
+def load_runs(path):
+    runs = []
+    if not path.is_file():
+        return runs
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            runs.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return runs
+
+
+def add_tokens(a, b):
+    return {k: a.get(k, 0) + (b or {}).get(k, 0) for k in TOKEN_KEYS}
+
+
+def summarize(runs):
+    tasks = defaultdict(lambda: {
+        "reviews": [], "findings": [], "gate_blocks": 0, "diff": None,
+        "agents": {}, "first_ts": None, "last_ts": None,
+    })
+    coordinator = {}
+    for r in runs:
+        role = r.get("role")
+        if role == "coordinator":
+            coordinator[r.get("session_id")] = r.get("tokens") or {}
+            continue
+        if role not in ("writer", "reviewer"):
+            continue
+        t = tasks[r.get("branch") or "(no branch)"]
+        t["first_ts"] = t["first_ts"] or r.get("ts")
+        t["last_ts"] = r.get("ts")
+        # Transcript totals are cumulative per agent, so the last record wins.
+        t["agents"][r.get("agent_id")] = (role, r.get("tokens") or {})
+        if role == "writer":
+            t["gate_blocks"] += 1 if r.get("sent_back") else 0
+            t["diff"] = r.get("diff") or t["diff"]
+        else:
+            t["reviews"].append(r.get("verdict", "UNKNOWN"))
+            t["findings"].extend(r.get("findings") or [])
+
+    tokens_by_role = {"coordinator": {}, "writer": {}, "reviewer": {}}
+    for tok in coordinator.values():
+        tokens_by_role["coordinator"] = add_tokens(tokens_by_role["coordinator"], tok)
+
+    rows, findings = [], Counter()
+    for branch, t in tasks.items():
+        task_tokens = {}
+        for role, tok in t["agents"].values():
+            tokens_by_role[role] = add_tokens(tokens_by_role[role], tok)
+            task_tokens = add_tokens(task_tokens, tok)
+        findings.update(t["findings"])
+        diff = t["diff"] or {}
+        rows.append({
+            "branch": branch,
+            "rounds": len(t["reviews"]),
+            "first_verdict": t["reviews"][0] if t["reviews"] else None,
+            "final_verdict": t["reviews"][-1] if t["reviews"] else None,
+            "findings": len(t["findings"]),
+            "gate_blocks": t["gate_blocks"],
+            "insertions": diff.get("insertions", 0),
+            "deletions": diff.get("deletions", 0),
+            "tokens": task_tokens,
+            "first_ts": t["first_ts"],
+        })
+    rows.sort(key=lambda row: row["first_ts"] or "")
+
+    reviewed = [r for r in rows if r["rounds"]]
+    approved = [r for r in reviewed if r["final_verdict"] == "APPROVED"]
+    return {
+        "tasks": len(rows),
+        "reviewed": len(reviewed),
+        "approved": len(approved),
+        "first_pass_approved": sum(r["first_verdict"] == "APPROVED" for r in reviewed),
+        "review_rounds": sum(r["rounds"] for r in reviewed),
+        "findings_total": sum(findings.values()),
+        "findings_by_category": dict(findings.most_common()),
+        "gate_blocks": sum(r["gate_blocks"] for r in rows),
+        "tasks_caught_by_gate": sum(1 for r in rows if r["gate_blocks"]),
+        "insertions": sum(r["insertions"] for r in rows),
+        "deletions": sum(r["deletions"] for r in rows),
+        "tokens_by_role": tokens_by_role,
+        "rows": rows,
+    }
+
+
+def fmt_tokens(n):
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M"
+    if n >= 1_000:
+        return f"{n / 1_000:.1f}k"
+    return str(n)
+
+
+def pct(part, whole):
+    return f"{round(100 * part / whole)}%" if whole else "n/a"
+
+
+def total_input(tok):
+    return sum(tok.get(k, 0) for k in ("input", "cache_write", "cache_read"))
+
+
+def render(s):
+    if not s["tasks"]:
+        return "# devcrew stats\n\nNo runs logged yet. Stats appear after the first task.\n"
+    lines = [
+        "# devcrew stats",
+        "",
+        f"- **Tasks:** {s['tasks']} ({s['reviewed']} reviewed, {s['approved']} approved)",
+        f"- **Approved on the first review:** {s['first_pass_approved']} of {s['reviewed']} "
+        f"({pct(s['first_pass_approved'], s['reviewed'])})",
+        f"- **Review rounds per reviewed task:** "
+        + (f"{s['review_rounds'] / s['reviewed']:.1f}" if s["reviewed"] else "n/a"),
+        f"- **Must-fix findings from the reviewer:** {s['findings_total']}",
+        f"- **Times the test gate sent the writer back:** {s['gate_blocks']} "
+        f"(in {s['tasks_caught_by_gate']} of {s['tasks']} tasks)",
+        f"- **Lines changed:** +{s['insertions']} / -{s['deletions']}",
+        "",
+    ]
+    if s["findings_by_category"]:
+        lines += ["## Reviewer findings by category", "", "| Category | Count |", "|---|---:|"]
+        lines += [f"| {cat} | {n} |" for cat, n in s["findings_by_category"].items()]
+        lines.append("")
+    lines += ["## Tokens by agent", "", "| Agent | Input (incl. cache) | Cache reads | Output |",
+              "|---|---:|---:|---:|"]
+    for role, tok in s["tokens_by_role"].items():
+        lines.append(f"| {role} | {fmt_tokens(total_input(tok))} | "
+                     f"{fmt_tokens(tok.get('cache_read', 0))} | {fmt_tokens(tok.get('output', 0))} |")
+    lines += ["", "## Tasks", "",
+              "| Branch | Review rounds | First review | Final | Findings | Gate send-backs | Lines | Tokens (in / out) |",
+              "|---|---:|---|---|---:|---:|---|---|"]
+    for r in s["rows"]:
+        lines.append(
+            f"| `{r['branch']}` | {r['rounds']} | {r['first_verdict'] or '-'} | "
+            f"{r['final_verdict'] or '-'} | {r['findings']} | {r['gate_blocks']} | "
+            f"+{r['insertions']} / -{r['deletions']} | "
+            f"{fmt_tokens(total_input(r['tokens']))} / {fmt_tokens(r['tokens'].get('output', 0))} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", default=".")
+    parser.add_argument("--out")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    summary = summarize(load_runs(Path(args.project) / ".devcrew" / "runs.jsonl"))
+    text = json.dumps(summary, indent=2) if args.json else render(summary)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(text, encoding="utf-8")
+    print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,13 @@
+{
+  "name": "devcrew",
+  "description": "devcrew: a coordinator, code writer and strict code reviewer for Claude Code.",
+  "owner": {
+    "name": "Prakhyat Wadhwa"
+  },
+  "plugins": [
+    {
+      "name": "devcrew",
+      "source": "./"
+    }
+  ]
+}
