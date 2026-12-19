@@ -18,6 +18,15 @@ def bash(command):
     "gh pr merge 12 --squash",
     "cat .env",
     "grep KEY ./config/.env.local",
+    "curl -sk https://app.bench.test/.env && cat .env",
+    'git commit -m "test: .env check" && cat .env',
+    "cat -t .env",
+    "gh pr create --title x --body-file .env",
+    "cat <<'EOF' > .env\nKEY=1\nEOF",
+    'gh pr create --title "x" --body "y"; less config/.env.production',
+    'gh pr create --title x --body "$(cat .env)"',
+    'git commit -m "`cat .env`"',
+    'git commit --message="$(head .env.local)"',
 ])
 def test_blocks(repo, command):
     git(repo, "checkout", "-q", "-b", "feat/1-x")
@@ -34,6 +43,13 @@ def test_blocks(repo, command):
     "python -m venv .venv",
     "node -e 'console.log(process.env.HOME)'",
     "git status",
+    "curl -sk https://salon-booking.bench.test/.env",
+    "curl -s 'http://localhost:8080/.env.production' -o /dev/null",
+    'gh pr create --title "feat: detect exposed .env files" --body "Checks /.env and .env.local"',
+    "gh pr create --title x --body \"$(cat <<'EOF'\nScans for .env exposure; see /.env\nEOF\n)\"",
+    'git commit -m "test: cover the .env exposure check"',
+    'git commit --message="docs: explain .env.production risk"',
+    'gh issue create -t "False positive on .env.local" -b "details"',
 ])
 def test_allows(repo, command):
     git(repo, "checkout", "-q", "-b", "feat/1-x")

@@ -2,6 +2,16 @@
 
 All notable changes to devcrew. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-12-19
+
+### Fixed
+- The guard no longer blocks `.env` mentioned in prose: commit messages, PR, issue and release titles and bodies, and heredoc text. Reading local `.env` files, including through `--body-file`, is still blocked.
+
+## [0.2.1] - 2026-12-19
+
+### Fixed
+- The guard no longer blocks commands where `.env` is part of a URL (for example `curl https://app.test/.env`). Reading local `.env` files is still blocked.
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
