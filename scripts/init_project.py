@@ -3,7 +3,7 @@
 - .devcrew/check.sh       quality gate (from the template, if missing)
 - CLAUDE.md              project notes (from the template, if missing)
 - .claude/settings.json  "agent": "devcrew:coordinator", so new sessions start as the coordinator
-- .gitignore             ignores devcrew's local run log and state
+- .gitignore             ignores devcrew's local run log, journal and state
 """
 
 import json
@@ -14,7 +14,7 @@ from pathlib import Path
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 AGENT = "devcrew:coordinator"
-IGNORE_LINES = [".devcrew/state/", ".devcrew/runs.jsonl"]
+IGNORE_LINES = [".devcrew/state/", ".devcrew/runs.jsonl", ".devcrew/journal.md"]
 
 
 def copy_if_missing(src, dest, done):

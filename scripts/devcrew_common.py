@@ -10,6 +10,12 @@ from pathlib import Path
 DEVCREW_DIR = ".devcrew"
 RUNS_FILE = "runs.jsonl"
 STATE_DIR = "state"
+JOURNAL_FILE = "journal.md"
+JOURNAL_HEADER = (
+    "# devcrew journal\n\n"
+    "Written automatically by devcrew's hooks: every review, every time the test gate "
+    "sent the writer back, and every PR opened. Add your own notes with `/devcrew:note`.\n"
+)
 
 
 def read_hook_input():
@@ -40,6 +46,20 @@ def append_run(dc_dir, entry):
     entry = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **entry}
     with open(dc_dir / RUNS_FILE, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry) + "\n")
+
+
+def append_journal(dc_dir, branch, title, body=""):
+    """Append one human-readable entry to .devcrew/journal.md."""
+    path = dc_dir / JOURNAL_FILE
+    stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime())
+    where = f" · `{branch}`" if branch else ""
+    text = f"\n### {stamp}{where} · {title}\n"
+    if body:
+        text += "\n" + body.rstrip() + "\n"
+    with open(path, "a", encoding="utf-8") as f:
+        if f.tell() == 0:
+            f.write(JOURNAL_HEADER)
+        f.write(text)
 
 
 def git(project, *args):

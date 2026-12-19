@@ -3,7 +3,7 @@
 code-writer: runs .devcrew/check.sh (the quality gate). If it fails, the writer is
 sent back with the failing output, up to MAX_GATE_ATTEMPTS times.
 Both agents: one line per stop is appended to .devcrew/runs.jsonl, which
-`/devcrew:stats` turns into a report.
+`/devcrew:stats` turns into a report, and a readable entry goes to .devcrew/journal.md.
 """
 
 import json
@@ -14,6 +14,7 @@ from pathlib import Path
 
 from devcrew_common import (
     STATE_DIR,
+    append_journal,
     append_run,
     current_branch,
     default_branch,
@@ -27,8 +28,11 @@ from devcrew_common import (
 MAX_GATE_ATTEMPTS = 3
 CHECK_TIMEOUT_S = 540
 OUTPUT_TAIL_LINES = 60
+JOURNAL_TAIL_LINES = 15
+FINDING_MAX_CHARS = 400
 VERDICT = re.compile(r"VERDICT:\s*\**\s*(APPROVED|CHANGES REQUIRED)", re.IGNORECASE)
 FINDING = re.compile(r"^\s*\d+\.\s*\[([A-Za-z-]+)\]", re.MULTILINE)
+NUMBERED_LINE = re.compile(r"^\s*\d+\.\s+\S.*$", re.MULTILINE)
 
 
 def run_check(project, dc_dir):
@@ -67,11 +71,30 @@ def diff_stats(project):
     return nums
 
 
+def must_fix_section(message):
+    return (message or "").split("Optional", 1)[0]
+
+
 def parse_review(message):
     m = VERDICT.search(message or "")
     verdict = m.group(1).upper() if m else "UNKNOWN"
-    must_fix = (message or "").split("Optional", 1)[0]
-    return verdict, [c.lower() for c in FINDING.findall(must_fix)]
+    return verdict, [c.lower() for c in FINDING.findall(must_fix_section(message))]
+
+
+def finding_lines(message):
+    lines = []
+    for line in NUMBERED_LINE.findall(must_fix_section(message)):
+        line = line.strip()
+        lines.append(line if len(line) <= FINDING_MAX_CHARS else line[:FINDING_MAX_CHARS] + "…")
+    return lines
+
+
+def tail(text, n):
+    return "\n".join(text.splitlines()[-n:])
+
+
+def diff_label(diff):
+    return f"{diff['files']} files, +{diff['insertions']} / -{diff['deletions']}"
 
 
 def gate_attempt(dc_dir, agent_id):
@@ -104,8 +127,12 @@ def main():
     }
 
     if role == "reviewer":
-        entry["verdict"], entry["findings"] = parse_review(data.get("last_assistant_message"))
+        message = data.get("last_assistant_message")
+        entry["verdict"], entry["findings"] = parse_review(message)
         append_run(dc_dir, entry)
+        items = finding_lines(message) if entry["verdict"] != "APPROVED" else []
+        append_journal(dc_dir, entry["branch"], f"Review: {entry['verdict']}",
+                       "\n".join(items) if items else "")
         return 0
 
     state_path, attempt = gate_attempt(dc_dir, data.get("agent_id"))
@@ -114,6 +141,18 @@ def main():
     send_back = gate == "fail" and attempt < MAX_GATE_ATTEMPTS
     entry["sent_back"] = send_back
     append_run(dc_dir, entry)
+    branch = entry["branch"]
+    if send_back:
+        append_journal(dc_dir, branch,
+                       f"Test gate sent the writer back (attempt {attempt} of {MAX_GATE_ATTEMPTS})",
+                       "```text\n" + tail(output, JOURNAL_TAIL_LINES) + "\n```")
+    elif gate == "fail":
+        append_journal(dc_dir, branch,
+                       f"Test gate still failing after {attempt} attempts; writer stopped",
+                       "```text\n" + tail(output, JOURNAL_TAIL_LINES) + "\n```")
+    else:
+        result = "checks passed" if gate == "pass" else "no checks configured"
+        append_journal(dc_dir, branch, f"Writer finished: {result} ({diff_label(entry['diff'])})")
 
     if send_back:
         state_path.write_text(json.dumps({"attempts": attempt}))
