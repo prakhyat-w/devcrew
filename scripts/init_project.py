@@ -1,7 +1,9 @@
 """Set up the current repository for devcrew. Safe to run more than once.
 
 - .devcrew/check.sh       quality gate (from the template, if missing)
+- .devcrew/config.json    devcrew's settings, with the defaults (if missing)
 - CLAUDE.md              project notes (from the template, if missing)
+- docs/OWNER.md          your goals and constraints, for the consultant (if missing)
 - .claude/settings.json  "agent": "devcrew:coordinator", so new sessions start as the coordinator
 - .gitignore             ignores devcrew's local run log, journal and state
 """
@@ -11,6 +13,8 @@ import shutil
 import stat
 import sys
 from pathlib import Path
+
+from devcrew_common import load_config
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 AGENT = "devcrew:coordinator"
@@ -65,9 +69,13 @@ def main(argv=None):
     check = project / ".devcrew" / "check.sh"
     copy_if_missing(TEMPLATES / "check.sh", check, done)
     check.chmod(check.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    copy_if_missing(TEMPLATES / "config.json", project / ".devcrew" / "config.json", done)
     copy_if_missing(TEMPLATES / "CLAUDE.md", project / "CLAUDE.md", done)
+    copy_if_missing(TEMPLATES / "OWNER.md", project / "docs" / "OWNER.md", done)
     set_default_agent(project, done)
     update_gitignore(project, done)
+    _, warnings = load_config(project / ".devcrew")
+    done += [f"warning: {w}" for w in warnings]
     print("devcrew init:\n" + "\n".join(f"- {line}" for line in done))
     return 0
 

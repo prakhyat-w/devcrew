@@ -1,0 +1,12 @@
+{
+  "kind": "seeded",
+  "branch": "feat/9-token-expiry",
+  "category": "bug",
+  "file": "shop/tokens.py",
+  "lines": [
+    16
+  ],
+  "markers": [
+    "datetime.now().replace(tzinfo=timezone.utc)"
+  ]
+}

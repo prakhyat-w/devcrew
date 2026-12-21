@@ -1,0 +1,14 @@
+{
+  "kind": "seeded",
+  "branch": "feat/5-rate-retries",
+  "category": "bug",
+  "file": "shop/rates.py",
+  "lines": [
+    18,
+    20
+  ],
+  "markers": [
+    "except Exception:",
+    "return 0.0"
+  ]
+}

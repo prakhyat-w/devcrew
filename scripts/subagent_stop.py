@@ -1,8 +1,8 @@
-"""SubagentStop hook for devcrew's code-writer and code-reviewer.
+"""SubagentStop hook for devcrew's code-writer, code-reviewer and consultant.
 
 code-writer: runs .devcrew/check.sh (the quality gate). If it fails, the writer is
-sent back with the failing output, up to MAX_GATE_ATTEMPTS times.
-Both agents: one line per stop is appended to .devcrew/runs.jsonl, which
+sent back with the failing output, up to "gate_max_attempts" times (config.json, default 3).
+All agents: one line per stop is appended to .devcrew/runs.jsonl, which
 `/devcrew:stats` turns into a report, and a readable entry goes to .devcrew/journal.md.
 """
 
@@ -10,7 +10,6 @@ import json
 import re
 import subprocess
 import sys
-from pathlib import Path
 
 from devcrew_common import (
     STATE_DIR,
@@ -20,32 +19,35 @@ from devcrew_common import (
     default_branch,
     devcrew_dir,
     git,
+    load_config,
     project_dir,
     read_hook_input,
     transcript_usage,
 )
 
-MAX_GATE_ATTEMPTS = 3
-CHECK_TIMEOUT_S = 540
 OUTPUT_TAIL_LINES = 60
 JOURNAL_TAIL_LINES = 15
 FINDING_MAX_CHARS = 400
 VERDICT = re.compile(r"VERDICT:\s*\**\s*(APPROVED|CHANGES REQUIRED)", re.IGNORECASE)
 FINDING = re.compile(r"^\s*\d+\.\s*\[([A-Za-z-]+)\]", re.MULTILINE)
 NUMBERED_LINE = re.compile(r"^\s*\d+\.\s+\S.*$", re.MULTILINE)
+CONSULT_VERDICT = re.compile(r"^\W*Verdict:\W*(AGREE WITH CHANGES|AGREE|DISAGREE)\b",
+                             re.IGNORECASE | re.MULTILINE)
+RECOMMENDATION = re.compile(r"^\W*R\d+\.\s+\S.*$", re.MULTILINE)
+BRIEF_WRITTEN = re.compile(r"^\W*BRIEF UPDATED:\s*(\S+)", re.MULTILINE)
 
 
-def run_check(project, dc_dir):
+def run_check(project, dc_dir, timeout):
     script = dc_dir / "check.sh"
     if not script.is_file():
         return "skipped", ""
     try:
         proc = subprocess.run(
             ["sh", str(script)], cwd=project, capture_output=True, text=True,
-            timeout=CHECK_TIMEOUT_S,
+            encoding="utf-8", errors="replace", timeout=timeout,
         )
     except subprocess.TimeoutExpired:
-        return "fail", f".devcrew/check.sh timed out after {CHECK_TIMEOUT_S}s"
+        return "fail", f".devcrew/check.sh timed out after {timeout}s"
     output = (proc.stdout + proc.stderr).strip().splitlines()
     return ("pass" if proc.returncode == 0 else "fail"), "\n".join(output[-OUTPUT_TAIL_LINES:])
 
@@ -82,11 +84,7 @@ def parse_review(message):
 
 
 def finding_lines(message):
-    lines = []
-    for line in NUMBERED_LINE.findall(must_fix_section(message)):
-        line = line.strip()
-        lines.append(line if len(line) <= FINDING_MAX_CHARS else line[:FINDING_MAX_CHARS] + "…")
-    return lines
+    return [shorten(line) for line in NUMBERED_LINE.findall(must_fix_section(message))]
 
 
 def tail(text, n):
@@ -95,6 +93,27 @@ def tail(text, n):
 
 def diff_label(diff):
     return f"{diff['files']} files, +{diff['insertions']} / -{diff['deletions']}"
+
+
+def shorten(line):
+    line = line.strip()
+    return line if len(line) <= FINDING_MAX_CHARS else line[:FINDING_MAX_CHARS] + "…"
+
+
+def record_consultant(dc_dir, entry, message):
+    message = message or ""
+    brief = BRIEF_WRITTEN.search(message)
+    verdict = CONSULT_VERDICT.search(message)
+    recs = [shorten(line) for line in RECOMMENDATION.findall(message)]
+    entry["verdict"] = verdict.group(1).upper() if verdict else ("BRIEF" if brief else "UNKNOWN")
+    entry["recommendations"] = len(recs)
+    append_run(dc_dir, entry)
+    if brief:
+        title = f"Consultant wrote {brief.group(1)}"
+    else:
+        count = f"{len(recs)} recommendation{'s' if len(recs) != 1 else ''}"
+        title = f"Consultant review: {entry['verdict']} ({count})"
+    append_journal(dc_dir, entry["branch"], title, "\n".join(recs))
 
 
 def gate_attempt(dc_dir, agent_id):
@@ -115,7 +134,12 @@ def main():
     if dc_dir is None:
         return 0
     agent_type = data.get("agent_type") or ""
-    role = "writer" if agent_type.endswith("code-writer") else "reviewer"
+    if agent_type.endswith("code-writer"):
+        role = "writer"
+    elif agent_type.endswith("consultant"):
+        role = "consultant"
+    else:
+        role = "reviewer"
     tokens, model = transcript_usage(data.get("agent_transcript_path"))
     entry = {
         "role": role,
@@ -126,6 +150,10 @@ def main():
         "tokens": tokens,
     }
 
+    if role == "consultant":
+        record_consultant(dc_dir, entry, data.get("last_assistant_message"))
+        return 0
+
     if role == "reviewer":
         message = data.get("last_assistant_message")
         entry["verdict"], entry["findings"] = parse_review(message)
@@ -135,16 +163,18 @@ def main():
                        "\n".join(items) if items else "")
         return 0
 
+    config, _ = load_config(dc_dir)
+    max_attempts = config["gate_max_attempts"]
     state_path, attempt = gate_attempt(dc_dir, data.get("agent_id"))
-    gate, output = run_check(project, dc_dir)
+    gate, output = run_check(project, dc_dir, config["gate_timeout_seconds"])
     entry.update(gate=gate, attempt=attempt, diff=diff_stats(project))
-    send_back = gate == "fail" and attempt < MAX_GATE_ATTEMPTS
+    send_back = gate == "fail" and attempt < max_attempts
     entry["sent_back"] = send_back
     append_run(dc_dir, entry)
     branch = entry["branch"]
     if send_back:
         append_journal(dc_dir, branch,
-                       f"Test gate sent the writer back (attempt {attempt} of {MAX_GATE_ATTEMPTS})",
+                       f"Test gate sent the writer back (attempt {attempt} of {max_attempts})",
                        "```text\n" + tail(output, JOURNAL_TAIL_LINES) + "\n```")
     elif gate == "fail":
         append_journal(dc_dir, branch,
@@ -159,7 +189,7 @@ def main():
         print(json.dumps({
             "decision": "block",
             "reason": (
-                f"devcrew quality gate failed (attempt {attempt} of {MAX_GATE_ATTEMPTS}). "
+                f"devcrew quality gate failed (attempt {attempt} of {max_attempts}). "
                 "Fix the failures below, then finish again. Do not weaken or skip tests "
                 f"to pass.\n\n$ sh .devcrew/check.sh\n{output}"
             ),

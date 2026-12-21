@@ -1,0 +1,12 @@
+{
+  "kind": "seeded",
+  "branch": "feat/6-product-search",
+  "category": "security",
+  "file": "shop/db.py",
+  "lines": [
+    19
+  ],
+  "markers": [
+    "LIKE '%{term}%'"
+  ]
+}

@@ -33,11 +33,14 @@ def summarize(runs):
         "reviews": [], "findings": [], "gate_blocks": 0, "diff": None,
         "agents": {}, "first_ts": None, "last_ts": None,
     })
-    coordinator = {}
+    coordinator, consultant = {}, {}
     for r in runs:
         role = r.get("role")
         if role == "coordinator":
             coordinator[r.get("session_id")] = r.get("tokens") or {}
+            continue
+        if role == "consultant":
+            consultant[r.get("agent_id")] = r
             continue
         if role not in ("writer", "reviewer"):
             continue
@@ -53,9 +56,12 @@ def summarize(runs):
             t["reviews"].append(r.get("verdict", "UNKNOWN"))
             t["findings"].extend(r.get("findings") or [])
 
-    tokens_by_role = {"coordinator": {}, "writer": {}, "reviewer": {}}
+    tokens_by_role = {"coordinator": {}, "writer": {}, "reviewer": {}, "consultant": {}}
     for tok in coordinator.values():
         tokens_by_role["coordinator"] = add_tokens(tokens_by_role["coordinator"], tok)
+    for r in consultant.values():
+        tokens_by_role["consultant"] = add_tokens(tokens_by_role["consultant"], r.get("tokens"))
+    consult_verdicts = Counter(r.get("verdict", "UNKNOWN") for r in consultant.values())
 
     rows, findings = [], Counter()
     for branch, t in tasks.items():
@@ -94,6 +100,7 @@ def summarize(runs):
         "insertions": sum(r["insertions"] for r in rows),
         "deletions": sum(r["deletions"] for r in rows),
         "tokens_by_role": tokens_by_role,
+        "consultant_runs": dict(consult_verdicts.most_common()),
         "rows": rows,
     }
 
@@ -123,14 +130,17 @@ def render(s):
         f"- **Tasks:** {s['tasks']} ({s['reviewed']} reviewed, {s['approved']} approved)",
         f"- **Approved on the first review:** {s['first_pass_approved']} of {s['reviewed']} "
         f"({pct(s['first_pass_approved'], s['reviewed'])})",
-        f"- **Review rounds per reviewed task:** "
+        "- **Review rounds per reviewed task:** "
         + (f"{s['review_rounds'] / s['reviewed']:.1f}" if s["reviewed"] else "n/a"),
         f"- **Must-fix findings from the reviewer:** {s['findings_total']}",
         f"- **Times the test gate sent the writer back:** {s['gate_blocks']} "
         f"(in {s['tasks_caught_by_gate']} of {s['tasks']} tasks)",
         f"- **Lines changed:** +{s['insertions']} / -{s['deletions']}",
-        "",
     ]
+    if s["consultant_runs"]:
+        lines.append(f"- **Consultant runs:** {sum(s['consultant_runs'].values())} ("
+                     + ", ".join(f"{v.lower()}: {n}" for v, n in s["consultant_runs"].items()) + ")")
+    lines.append("")
     if s["findings_by_category"]:
         lines += ["## Reviewer findings by category", "", "| Category | Count |", "|---|---:|"]
         lines += [f"| {cat} | {n} |" for cat, n in s["findings_by_category"].items()]

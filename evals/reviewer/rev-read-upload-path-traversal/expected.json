@@ -1,0 +1,12 @@
+{
+  "kind": "seeded",
+  "branch": "feat/3-read-uploads",
+  "category": "security",
+  "file": "shop/uploads.py",
+  "lines": [
+    17
+  ],
+  "markers": [
+    "return (root / name).read_bytes()"
+  ]
+}

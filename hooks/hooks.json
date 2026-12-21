@@ -2,22 +2,23 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Read",
+        "matcher": "Bash|Read|Write|Edit|MultiEdit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard.py\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/run.sh\" --fail-closed guard.py",
+            "onFailure": "block"
           }
         ]
       }
     ],
     "SubagentStop": [
       {
-        "matcher": "(^|:)(code-writer|code-reviewer)$",
+        "matcher": "(^|:)(code-writer|code-reviewer|consultant)$",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/subagent_stop.py\"",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/run.sh\" subagent_stop.py",
             "timeout": 600
           }
         ]
@@ -28,7 +29,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/session_usage.py\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/run.sh\" session_usage.py"
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/run.sh\" capture_message.py"
           }
         ]
       }
@@ -39,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/pr_log.py\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/run.sh\" pr_log.py"
           }
         ]
       }

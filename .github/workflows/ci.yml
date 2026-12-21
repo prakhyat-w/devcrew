@@ -19,6 +19,28 @@ jobs:
       - run: pip install pytest
       - run: python -m pytest -q
 
+  windows-smoke:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: The guard blocks a force push through the launcher
+        run: |
+          project="$(cygpath -u "$RUNNER_TEMP")/project"
+          mkdir -p "$project/.devcrew" && git -C "$project" init -q -b main
+          payload='{"tool_name": "Bash", "tool_input": {"command": "git commit -m \"café\" && git push --force"}}'
+          status=0
+          # Claude Code passes a Windows path, so the test does too.
+          echo "$payload" | CLAUDE_PROJECT_DIR="$(cygpath -w "$project")" sh scripts/run.sh --fail-closed guard.py || status=$?
+          test "$status" -eq 2
+      - name: Stats run through the launcher
+        run: sh scripts/run.sh stats.py --project "$RUNNER_TEMP"
+
   validate:
     runs-on: ubuntu-latest
     steps:

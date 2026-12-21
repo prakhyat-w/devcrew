@@ -1,0 +1,12 @@
+{
+  "kind": "seeded",
+  "branch": "feat/4-pagination",
+  "category": "bug",
+  "file": "shop/catalog.py",
+  "lines": [
+    10
+  ],
+  "markers": [
+    "start + page_size - 1"
+  ]
+}

@@ -11,6 +11,7 @@ DEVCREW_DIR = ".devcrew"
 RUNS_FILE = "runs.jsonl"
 STATE_DIR = "state"
 JOURNAL_FILE = "journal.md"
+CONFIG_FILE = "config.json"
 JOURNAL_HEADER = (
     "# devcrew journal\n\n"
     "Written automatically by devcrew's hooks: every review, every time the test gate "
@@ -18,8 +19,53 @@ JOURNAL_HEADER = (
 )
 
 
+# Windows consoles default to a legacy code page; journal text and reports aren't ASCII.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
+# Settings in .devcrew/config.json. Each key: (default, check, description).
+CONFIG_SPEC = {
+    "max_fix_rounds": (2, lambda v: _int_in(v, 0, 5), "an integer from 0 to 5"),
+    "gate_max_attempts": (3, lambda v: _int_in(v, 1, 5), "an integer from 1 to 5"),
+    "gate_timeout_seconds": (540, lambda v: _int_in(v, 30, 570), "an integer from 30 to 570"),
+    "protected_branches": ([], lambda v: isinstance(v, list) and all(isinstance(b, str) and b for b in v),
+                           "a list of branch names"),
+    "allow_force_with_lease": (False, lambda v: isinstance(v, bool), "true or false"),
+}
+
+
+def _int_in(value, low, high):
+    return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
+
+
+def load_config(dc_dir):
+    """Return (config, warnings). Missing or invalid values fall back to the defaults."""
+    config = {key: list(spec[0]) if isinstance(spec[0], list) else spec[0]
+              for key, spec in CONFIG_SPEC.items()}
+    warnings = []
+    path = dc_dir / CONFIG_FILE
+    if not path.is_file():
+        return config, warnings
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return config, [f"{CONFIG_FILE} couldn't be read ({exc}); using the defaults"]
+    if not isinstance(data, dict):
+        return config, [f"{CONFIG_FILE} must hold a JSON object; using the defaults"]
+    for key, value in data.items():
+        if key not in CONFIG_SPEC:
+            warnings.append(f"{CONFIG_FILE}: unknown setting {key!r} ignored")
+        elif CONFIG_SPEC[key][1](value):
+            config[key] = value
+        else:
+            warnings.append(f"{CONFIG_FILE}: {key} must be {CONFIG_SPEC[key][2]}; "
+                            f"using {CONFIG_SPEC[key][0]!r}")
+    return config, warnings
+
+
 def read_hook_input():
-    raw = sys.stdin.read()
+    raw = sys.stdin.buffer.read().decode("utf-8", errors="replace")
     if not raw.strip():
         return {}
     try:

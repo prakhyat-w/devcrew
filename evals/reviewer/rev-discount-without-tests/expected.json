@@ -1,0 +1,12 @@
+{
+  "kind": "seeded",
+  "branch": "feat/8-large-order-discount",
+  "category": "tests",
+  "file": "shop/pricing.py",
+  "lines": [
+    12
+  ],
+  "markers": [
+    "if subtotal > 100:"
+  ]
+}

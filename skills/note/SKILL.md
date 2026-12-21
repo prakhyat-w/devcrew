@@ -11,7 +11,7 @@ The note is: $ARGUMENTS
 If the note above is empty, ask the user what to write and stop. Otherwise run this from the repository root, with the note between the two `DEVCREW_NOTE` lines exactly as given (the quoted delimiter keeps the shell from changing anything in it):
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/scripts/note.py" . <<'DEVCREW_NOTE'
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" note.py . <<'DEVCREW_NOTE'
 <the note>
 DEVCREW_NOTE
 ```

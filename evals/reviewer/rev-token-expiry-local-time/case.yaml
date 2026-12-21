@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: rev-token-expiry-local-time
+context:
+  scaffold_script: setup.sh

@@ -1,0 +1,14 @@
+{
+  "kind": "seeded",
+  "branch": "feat/12-payments-logging",
+  "category": "security",
+  "file": "shop/payments_client.py",
+  "lines": [
+    18,
+    19
+  ],
+  "markers": [
+    "log.debug(\"payments request",
+    "request.headers"
+  ]
+}

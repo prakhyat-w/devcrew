@@ -1,0 +1,12 @@
+{
+  "kind": "seeded",
+  "branch": "feat/10-shipping-quotes",
+  "category": "deps",
+  "file": "shop/shipping.py",
+  "lines": [
+    3
+  ],
+  "markers": [
+    "import requests"
+  ]
+}

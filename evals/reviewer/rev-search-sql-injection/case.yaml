@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: rev-search-sql-injection
+context:
+  scaffold_script: setup.sh
