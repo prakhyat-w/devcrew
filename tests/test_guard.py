@@ -22,7 +22,7 @@ def bash(command):
     'git commit -m "test: .env check" && cat .env',
     "cat -t .env",
     "gh pr create --title x --body-file .env",
-    "cat <<'EOF' > .env\nKEY=1\nEOF",
+    "cat .env - <<'EOF'\nKEY=1\nEOF",
     'gh pr create --title "x" --body "y"; less config/.env.production',
     'gh pr create --title x --body "$(cat .env)"',
     'git commit -m "`cat .env`"',

@@ -2,6 +2,42 @@
 
 All notable changes to devcrew. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-21
+
+### Fixed
+- The guard missed force pushes and merges written as `bash -c "..."`, `sh -c`, `eval`, `$(...)`, a heredoc fed to a shell, or with git or gh called by path (`/usr/bin/git`, `git.exe`). It now checks all of them, and also blocks `git -c alias.*`, `git push origin @:main`, `gh pr merge --auto`, and `gh api` calls that merge a PR, move a branch ref or change branch protection.
+- The guard blocked harmless commands on a protected branch, such as `git stash push` and `git log --grep push`. It now only treats `push` as a push when it's git's subcommand.
+- A must-fix finding containing the word "Optional" (as in `Optional[str]`) cut the reviewer's list short in the journal and in `/devcrew:stats`.
+- The gate reports a missing `sh` as a failed check instead of crashing, git output is read as UTF-8 on every platform, `/devcrew:stats` shows consultant runs even before the first task, and `/devcrew:init` no longer crashes on a `.claude/settings.json` that isn't a JSON object.
+- On Windows, edits to `.devcrew/config.json` are blocked whatever the path's letter case.
+- `evals/run-reviewer.sh` moves `~/.docker` aside while it runs when Docker Desktop has put symbolic links in it, which the eval sandbox refuses, and puts it back afterwards.
+
+Found by an independent review of the first 0.3.1 draft:
+- The guard missed pushes inside a quoted `$(...)`, pushes whose arguments come from a variable (`git push origin "$B"`), and everything after a `#` inside a word (`fix#12; git push --force`). `git push -u origin "$(git branch --show-current)"` keeps working.
+- `.env` checks missed names with two suffixes (`.env.production.local`), globs (`cat .env*`), heredocs run by bash or python, and the Grep tool. Overwriting an existing `.env` is now blocked; creating one from `.env.example` isn't.
+- Ordinary commands were blocked: a commit message or `git diff` mentioning `.devcrew/config.json`, `echo ".env" >> .gitignore`, `cp .env.example .env`, and the consultant's `grep 'a|b'` or `git log --pretty='%h|%s'`.
+- The consultant could read files outside the project (`~/.ssh`, `~/.config/gh`) and `sort -uo` could write; it's now confined to the project, and its web fetches can't carry a query string or long path. Branch names, commits and PR titles in its context are fenced as data.
+- The reviewer was described as read-only but could run `git checkout` or `rm`; a hook now blocks those.
+- An unreadable `.devcrew/config.json` silently fell back to the defaults, unprotecting extra branches; pushes are now blocked until it's fixed.
+- `gh api ... --field=...` and `curl -X PUT` to GitHub's merge endpoint got past the merge check.
+- The benchmark's graders counted a finding at `tests/test_db.py:19` as finding the problem in `shop/db.py`; they're anchored to the right file now, and a test proves it.
+- A `.gitattributes` keeps shell scripts LF on Windows clones, where CRLF made `run.sh` fail and so blocked every tool call.
+- A failed `gh pr create` whose error names an existing PR was journaled as "PR opened", and the consultant's view of `git status` dropped a meaningful leading space.
+
+Found by a second independent review, after the guard's parser was rewritten:
+- `git push origin 2>&1` and `git push -o ci.skip origin` on a protected branch got through: the `2` and the option's value were read as branch names. Pushing tags (`git push origin --tags`) from `main` is now allowed.
+- Backticked code in a PR or commit body (`gh pr create --body "$(cat <<'EOF' ... EOF)"`) was checked as if it would run. Text that doesn't run is now dropped first, single-quoted text is left alone, comments are ignored, and a newline ends a command like `;` does.
+- Commit, tag, merge and stash messages in any spelling (`-am "..."`, `-m"..."`) and `gh api -f body=...` are treated as prose. Echoed text and searches (`echo git push -f`, `grep -rn "rm"`) aren't treated as commands.
+- The guard now finds the command that actually runs, past `sudo`, `env`, `xargs`, `timeout` and shell keywords, and inside `find -exec`. Commands nested too deeply to check are blocked rather than skipped.
+- The reviewer's rules follow `bash -c`, `$(...)` and `find -exec`, and also cover `sed -i`, `mv`, `tee` and `find -delete` in the project, while searches for words like `unlink` are allowed.
+- `.env`: `git show HEAD:.env` is caught; `git rm --cached .env`, `ls .env*`, `--env-file .env` and `--exclude='.env*'` are allowed; `git add .env` is blocked as staging; a recursive `grep` over a folder holding a `.env` is blocked unless it excludes or filters it out.
+- `cp ... .devcrew/` and `rm -rf .devcrew` are blocked. The consultant can't use shell variables (`$HOME`) or Glob outside the project. Read-only GraphQL queries aren't mistaken for mutations, and a path the guard can't check no longer crashes the hook.
+- `tests/test_guard_everyday.py` runs 50 everyday commands (installs, tests, commits, PRs with heredoc bodies, rebases, Docker) that must stay allowed.
+
+### Changed
+- CI runs with read-only permissions, doesn't keep the checkout's credentials, pins actions to commit SHAs, and Dependabot keeps them current. Tests also run on Python 3.14.
+- The plugin and marketplace descriptions mention the consultant, and the docs give the native installer for Claude Code instead of npm.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

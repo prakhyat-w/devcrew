@@ -1,7 +1,7 @@
 import subprocess
 import sys
 
-from conftest import SCRIPTS, git, run_hook
+from conftest import SCRIPTS, git, run_hook, runs
 
 REVIEW = (
     "VERDICT: CHANGES REQUIRED\nChecks: tests pass, lint pass, types n.a.\nMust fix:\n"
@@ -100,3 +100,30 @@ def test_journal_inactive_without_devcrew_dir(repo):
     run_hook("pr_log.py", pr_payload("gh pr create --fill", {"stdout": "https://github.com/a/b/pull/1"}), repo)
     run_hook("subagent_stop.py", reviewer(REVIEW), repo)
     assert not (repo / ".devcrew").exists()
+
+
+TYPED_REVIEW = """VERDICT: CHANGES REQUIRED
+Checks: tests pass, lint pass, types pass
+Must fix:
+1. [bug] src/users.py:12 — returns Optional[User] but callers assume a User — handle None
+2. [tests] tests/test_users.py:1 — no test for a missing user — add one
+**Optional** (non-blocking, max 3):
+- [slop] src/users.py:30 — rename tmp
+"""
+
+
+def test_optional_in_a_finding_doesnt_cut_the_must_fix_list(repo):
+    payload = {"hook_event_name": "SubagentStop", "agent_id": "r1",
+               "agent_type": "devcrew:code-reviewer", "last_assistant_message": TYPED_REVIEW}
+    run_hook("subagent_stop.py", payload, repo)
+    assert runs(repo)[-1]["findings"] == ["bug", "tests"]
+    journal = (repo / ".devcrew" / "journal.md").read_text()
+    assert "handle None" in journal and "add one" in journal
+    assert "rename tmp" not in journal
+
+
+def test_existing_pr_url_on_stderr_isnt_logged_as_new(repo):
+    response = {"stdout": "", "stderr": "a pull request for branch \"feat/1-x\" already exists:\n"
+                                       "https://github.com/me/app/pull/7\n"}
+    run_hook("pr_log.py", pr_payload("gh pr create --fill; echo done", response), repo)
+    assert not (repo / ".devcrew" / "journal.md").exists()

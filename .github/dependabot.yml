@@ -1,0 +1,10 @@
+# Keeps the pinned action versions in .github/workflows up to date. The cooldown waits
+# a week after a release, so a compromised release is likely caught before we take it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7

@@ -12,10 +12,12 @@ RUNS_FILE = "runs.jsonl"
 STATE_DIR = "state"
 JOURNAL_FILE = "journal.md"
 CONFIG_FILE = "config.json"
+MESSAGES_FILE = "messages.json"  # the coordinator's recent replies, in STATE_DIR
 JOURNAL_HEADER = (
     "# devcrew journal\n\n"
     "Written automatically by devcrew's hooks: every review, every time the test gate "
-    "sent the writer back, and every PR opened. Add your own notes with `/devcrew:note`.\n"
+    "sent the writer back, every PR opened, and every consultant run. Add your own notes "
+    "with `/devcrew:note`.\n"
 )
 
 
@@ -39,21 +41,33 @@ def _int_in(value, low, high):
     return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
 
 
+def read_config_file(dc_dir):
+    """Return (settings dict or None, error). A missing file is not an error."""
+    path = dc_dir / CONFIG_FILE
+    if not path.is_file():
+        return None, None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return None, f"{CONFIG_FILE} couldn't be read: {exc}"
+    if not isinstance(data, dict):
+        return None, f"{CONFIG_FILE} must hold a JSON object"
+    return data, None
+
+
+def config_file_error(dc_dir):
+    return read_config_file(dc_dir)[1]
+
+
 def load_config(dc_dir):
     """Return (config, warnings). Missing or invalid values fall back to the defaults."""
     config = {key: list(spec[0]) if isinstance(spec[0], list) else spec[0]
               for key, spec in CONFIG_SPEC.items()}
+    data, error = read_config_file(dc_dir)
+    if error:
+        return config, [f"{error}; using the defaults"]
     warnings = []
-    path = dc_dir / CONFIG_FILE
-    if not path.is_file():
-        return config, warnings
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        return config, [f"{CONFIG_FILE} couldn't be read ({exc}); using the defaults"]
-    if not isinstance(data, dict):
-        return config, [f"{CONFIG_FILE} must hold a JSON object; using the defaults"]
-    for key, value in data.items():
+    for key, value in (data or {}).items():
         if key not in CONFIG_SPEC:
             warnings.append(f"{CONFIG_FILE}: unknown setting {key!r} ignored")
         elif CONFIG_SPEC[key][1](value):
@@ -111,11 +125,13 @@ def append_journal(dc_dir, branch, title, body=""):
 def git(project, *args):
     try:
         out = subprocess.run(
-            ["git", *args], cwd=project, capture_output=True, text=True, timeout=15
+            ["git", *args], cwd=project, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=15,
         )
     except (OSError, subprocess.TimeoutExpired):
         return ""
-    return out.stdout.strip() if out.returncode == 0 else ""
+    # rstrip only: the first line of `git status --short` can start with a meaningful space.
+    return out.stdout.rstrip("\n") if out.returncode == 0 else ""
 
 
 def current_branch(project):

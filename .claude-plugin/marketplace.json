@@ -1,6 +1,6 @@
 {
   "name": "devcrew",
-  "description": "devcrew: a coordinator, code writer and strict code reviewer for Claude Code.",
+  "description": "devcrew: a coordinator, code writer, strict code reviewer and consultant for Claude Code.",
   "owner": {
     "name": "Prakhyat Wadhwa"
   },

@@ -32,7 +32,11 @@ def main():
     dc_dir = devcrew_dir(project)
     if dc_dir is None:
         return 0
-    m = PR_URL.search(json.dumps(data.get("tool_response") or ""))
+    # gh prints the new PR's URL on stdout. On failure ("a pull request already exists")
+    # the existing PR's URL is on stderr, which must not count as a new PR.
+    response = data.get("tool_response")
+    stdout = response.get("stdout") if isinstance(response, dict) else response
+    m = PR_URL.search(stdout if isinstance(stdout, str) else json.dumps(stdout or ""))
     if not m:
         return 0
     title = pr_title(command)

@@ -31,6 +31,8 @@ FINDING_MAX_CHARS = 400
 VERDICT = re.compile(r"VERDICT:\s*\**\s*(APPROVED|CHANGES REQUIRED)", re.IGNORECASE)
 FINDING = re.compile(r"^\s*\d+\.\s*\[([A-Za-z-]+)\]", re.MULTILINE)
 NUMBERED_LINE = re.compile(r"^\s*\d+\.\s+\S.*$", re.MULTILINE)
+# The reviewer's "Optional (non-blocking, max 3):" heading, not the word inside a finding.
+OPTIONAL_HEADING = re.compile(r"^\W*Optional\W*(?:\(|:|$)", re.MULTILINE)
 CONSULT_VERDICT = re.compile(r"^\W*Verdict:\W*(AGREE WITH CHANGES|AGREE|DISAGREE)\b",
                              re.IGNORECASE | re.MULTILINE)
 RECOMMENDATION = re.compile(r"^\W*R\d+\.\s+\S.*$", re.MULTILINE)
@@ -48,6 +50,8 @@ def run_check(project, dc_dir, timeout):
         )
     except subprocess.TimeoutExpired:
         return "fail", f".devcrew/check.sh timed out after {timeout}s"
+    except OSError as exc:  # no `sh` on PATH
+        return "fail", f"couldn't run .devcrew/check.sh: {exc}"
     output = (proc.stdout + proc.stderr).strip().splitlines()
     return ("pass" if proc.returncode == 0 else "fail"), "\n".join(output[-OUTPUT_TAIL_LINES:])
 
@@ -74,7 +78,7 @@ def diff_stats(project):
 
 
 def must_fix_section(message):
-    return (message or "").split("Optional", 1)[0]
+    return OPTIONAL_HEADING.split(message or "", maxsplit=1)[0]
 
 
 def parse_review(message):

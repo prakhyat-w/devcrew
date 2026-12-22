@@ -67,3 +67,19 @@ def test_init_leaves_a_different_agent_alone(tmp_path):
     settings.write_text(json.dumps({"agent": "my-agent"}))
     init_project.main([str(tmp_path)])
     assert json.loads(settings.read_text())["agent"] == "my-agent"
+
+
+def test_init_leaves_non_object_settings_alone(tmp_path, capsys):
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "settings.json").write_text("[]")
+    init_project.main([str(tmp_path)])
+    assert "not a JSON object" in capsys.readouterr().out
+    assert (tmp_path / ".claude" / "settings.json").read_text() == "[]"
+
+
+def test_stats_reports_consultant_only_runs(tmp_path, capsys):
+    (tmp_path / ".devcrew").mkdir()
+    (tmp_path / ".devcrew" / "runs.jsonl").write_text(
+        json.dumps({"role": "consultant", "agent_id": "c1", "verdict": "AGREE", "tokens": {}}) + "\n")
+    stats.main(["--project", str(tmp_path)])
+    assert "Consultant runs:** 1 (agree: 1)" in capsys.readouterr().out

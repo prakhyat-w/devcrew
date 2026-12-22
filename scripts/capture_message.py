@@ -10,11 +10,10 @@ import json
 import sys
 import time
 
-from devcrew_common import STATE_DIR, devcrew_dir, project_dir, read_hook_input
+from devcrew_common import MESSAGES_FILE, STATE_DIR, devcrew_dir, project_dir, read_hook_input
 
 KEEP = 3
 MAX_CHARS = 20_000
-MESSAGES_FILE = "messages.json"
 RELAY_PREFIX = "consultant review"
 
 

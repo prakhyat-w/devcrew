@@ -88,3 +88,14 @@ def test_inactive_without_devcrew_dir(repo):
     proc = run_hook("subagent_stop.py", writer_stop(), repo)
     assert proc.returncode == 0 and proc.stdout == ""
     assert not (repo / ".devcrew").exists()
+
+
+def test_gate_reports_a_missing_shell_instead_of_crashing(repo, monkeypatch):
+    import subagent_stop
+
+    def no_shell(*args, **kwargs):
+        raise FileNotFoundError("sh")
+    (repo / ".devcrew" / "check.sh").write_text("exit 0\n")
+    monkeypatch.setattr(subagent_stop.subprocess, "run", no_shell)
+    gate, output = subagent_stop.run_check(repo, repo / ".devcrew", 30)
+    assert gate == "fail" and "couldn't run" in output

@@ -98,5 +98,12 @@ def test_graders_tell_right_from_wrong(case):
         right = review("CHANGES REQUIRED", [("tests", "tests/x.py:1"), (expected["category"], where)])
         wrong = review("CHANGES REQUIRED", [("consistency", f"{expected['file']}:999")])
         assert not all(grader_passes(g, review("APPROVED")) for g in scored)
+        if expected["category"] != "tests":
+            # A finding at the same line of the module's test file isn't the planted problem.
+            test_file = f"tests/test_{Path(expected['file']).stem}.py:{expected['lines'][0]}"
+            elsewhere = review("CHANGES REQUIRED", [("tests", test_file)])
+            assert not all(grader_passes(g, elsewhere) for g in scored), test_file
+        backticked = review("CHANGES REQUIRED", [(expected["category"], f"`{where}`")])
+        assert all(grader_passes(g, backticked) for g in scored)
     assert all(grader_passes(g, right) for g in scored)
     assert not all(grader_passes(g, wrong) for g in scored)

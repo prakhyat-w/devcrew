@@ -20,7 +20,7 @@ flowchart LR
 ## What makes it different
 
 - **Tests are enforced, not requested.** When the writer finishes, a hook runs your checks. If they fail, the writer is sent back with the failing output, up to three times by default. Instructions alone can't skip this.
-- **The reviewer has no stake in the code.** It's read-only, runs on Opus at high effort, and only sees the task and the diff, not the writer's opinion of its own work. Every finding must cite a file and line and carry a category: `bug`, `security`, `acceptance`, `slop`, `tests`, `scope`, `deps` or `consistency`.
+- **The reviewer has no stake in the code.** It has no edit tools, a hook stops it from changing the branch or deleting files, it runs on Opus at high effort, and only sees the task and the diff, not the writer's opinion of its own work. Every finding must cite a file and line and carry a category: `bug`, `security`, `acceptance`, `slop`, `tests`, `scope`, `deps` or `consistency`.
 - **Guardrails are hooks too, and they fail closed.** Agents can't push to `main`, force-push, merge PRs, read `.env` files, or change devcrew's own settings. If Python is missing, the guard blocks the action instead of silently skipping its check.
 - **A second opinion that works for you.** `/devcrew:consult` hands the coordinator's latest reply to a separate consultant that can't see the conversation, so it gets the coordinator's exact words and not its summary. It reads the repo and your goals, checks claims on the web, and returns numbered recommendations. You approve them by number, and the coordinator applies only those. `/devcrew:brief` has it draft or update your project brief.
 - **The reviewer is benchmarked.** A suite of seeded bugs and clean near-misses measures how often it catches real problems and how often it approves good code, against plain Claude Code on the same requests. See [the benchmark](#benchmark).
@@ -37,7 +37,7 @@ claude plugin marketplace add prakhyat-w/devcrew
 claude plugin install devcrew@devcrew
 ```
 
-Or inside a Claude Code session (v2.1.275 or later):
+Or inside a Claude Code session:
 
 ```text
 /plugin install devcrew --marketplace prakhyat-w/devcrew
@@ -73,9 +73,9 @@ In the VS Code extension, type `/plugins` in the chat panel, add the `prakhyat-w
 |---|---|
 | `agents/coordinator.md` (Opus) | Plans, creates branches, delegates, gates, opens PRs, reports. Never writes application code. |
 | `agents/code-writer.md` (Sonnet) | Implements one task with the smallest change that meets the acceptance check, plus tests. Never commits. |
-| `agents/code-reviewer.md` (Opus, high effort) | Read-only review of the diff against the default branch. Returns `APPROVED` or a tagged must-fix list. |
-| `agents/consultant.md` (Opus, high effort) | Your second opinion. Read-only apart from the brief, can search the web, never talks to the coordinator. Only you start it. |
-| `hooks/` + `scripts/guard.py` | Blocks force-pushes, pushes to protected branches, `gh pr merge`, reading `.env` files and edits to `.devcrew/config.json`, and keeps the consultant read-only. |
+| `agents/code-reviewer.md` (Opus, high effort) | Reviews the diff against the default branch and runs the checks, without editing anything. Returns `APPROVED` or a tagged must-fix list. |
+| `agents/consultant.md` (Opus, high effort) | Your second opinion. Reads only inside the project, writes only the brief, can search the web, never talks to the coordinator. Only you start it. |
+| `hooks/` + `scripts/guard.py` | Blocks force-pushes, pushes to protected branches, merging PRs (with `gh pr merge` or the API), reading `.env` files and edits to `.devcrew/config.json`, and keeps the consultant read-only. Also checks commands inside `bash -c`, `eval` and `$(...)`. |
 | `hooks/` + `scripts/subagent_stop.py` | Runs the quality gate when the writer finishes, and logs every writer and reviewer run. |
 | `hooks/` + `scripts/session_usage.py` | Logs the coordinator's token usage. |
 | `hooks/` + `scripts/capture_message.py` | Saves the coordinator's last three replies for the consultant. |
@@ -181,7 +181,7 @@ sh evals/run-reviewer.sh
 
 devcrew runs on your machine. Its hooks only act in repositories that contain a `.devcrew/` folder; everywhere else they exit immediately.
 
-- **Before every Bash, Read, Write and Edit tool call:** `scripts/guard.py` checks the command or file path and blocks force-pushes, pushes to protected branches, `gh pr merge`, reading `.env` files and changes to `.devcrew/config.json`. For the consultant it also blocks every write except the brief, and every command outside a short read-only list.
+- **Before every Bash, Read, Grep, Glob, Write, Edit and WebFetch tool call:** `scripts/guard.py` checks the command, file path or URL and blocks force-pushes, pushes to protected branches, merging PRs (with gh or GitHub's API), reading `.env` files, overwriting or staging one, a recursive `grep` that would print one, and changing `.devcrew/config.json` or deleting `.devcrew/`. It checks commands inside `bash -c`, `eval`, `$(...)`, `find -exec`, wrappers like `sudo` and `xargs`, and heredocs fed to a shell, and ignores text that doesn't run, such as comments, commit messages and PR bodies. For the consultant it blocks every write except the brief, every command outside a short read-only list, shell variables, reads outside the project, and fetching URLs with a query string or a long path. For the reviewer it blocks git commands that change the branch, and deleting, moving or editing files in the project.
 - **After every Bash tool call:** `scripts/pr_log.py` checks whether it was `gh pr create`, and if so adds the PR's title and link to the journal.
 - **When code-writer finishes:** `scripts/subagent_stop.py` runs your project's `.devcrew/check.sh`, a script you write and control, and records the result.
 - **When code-reviewer finishes:** the same script records the verdict, the finding categories, and the text of the must-fix findings.
@@ -205,6 +205,7 @@ devcrew is built for Claude Code. In claude.ai chat, agents and hooks don't load
 - Subagents are used instead of Claude Code's experimental agent teams, because they cost fewer tokens and the work is sequential anyway.
 - The writer and reviewer share one working tree, so tasks run one at a time.
 - The guard is a guardrail, not a sandbox. It stops the direct ways an agent could push, merge, read secrets or change devcrew's settings, which is what goes wrong in practice; it can't stop an agent that writes and runs a script to get around it. Where your GitHub plan allows it, branch protection on `main` is the backstop.
+- The consultant can still search the web and fetch short URLs, so a prompt injection in something it reads (a PR title from a stranger, a web page) could in theory leak a little through a URL. Its context marks that material as data, and the guard keeps its file access inside the project and away from `.env` files. Keep this in mind on public repos.
 - The consultant reads the files in your current checkout. For a PR on another branch it reads the diff with `gh pr diff`.
 
 ## Development

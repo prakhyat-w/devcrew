@@ -15,7 +15,9 @@ The clean cases matter as much as the seeded ones: a reviewer that flags everyth
 
 ### Run it
 
-You need Claude Code 2.1.269 or later in a terminal (`npm install -g @anthropic-ai/claude-code`, then `claude` once to sign in). The reviewer runs `git` in a sandbox, so on Linux or WSL2 also install `bubblewrap` and `socat`. From the repository root:
+You need Claude Code 2.1.295 or later in a terminal. Install it with `curl -fsSL https://claude.ai/install.sh | bash` (a global `npm install` often fails with a permission error on Linux), then run `claude` once to sign in. The reviewer runs `git` in a sandbox, so on Linux or WSL2 also install `bubblewrap` and `socat`.
+
+The sandbox refuses to run while `~/.docker` contains symbolic links, which Docker Desktop's WSL integration creates. `run-reviewer.sh` moves that folder aside for the run and puts it back when the run ends, even if you stop it with Ctrl+C. Don't use Docker in WSL while it runs. From the repository root:
 
 ```bash
 sh evals/run-reviewer.sh            # 1 run per case per arm: 30 runs

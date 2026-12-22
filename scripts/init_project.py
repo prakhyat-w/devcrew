@@ -37,7 +37,9 @@ def set_default_agent(project, done):
         try:
             settings = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
-            done.append(f"skipped {path}: not valid JSON. Add \"agent\": \"{AGENT}\" yourself")
+            settings = None
+        if not isinstance(settings, dict):
+            done.append(f"skipped {path}: not a JSON object. Add \"agent\": \"{AGENT}\" yourself")
             return
     if settings.get("agent") == AGENT:
         done.append(f"{path} already starts sessions as {AGENT}")

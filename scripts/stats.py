@@ -9,6 +9,8 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from devcrew_common import DEVCREW_DIR, RUNS_FILE
+
 TOKEN_KEYS = ("input", "cache_write", "cache_read", "output")
 
 
@@ -122,7 +124,7 @@ def total_input(tok):
 
 
 def render(s):
-    if not s["tasks"]:
+    if not s["tasks"] and not s["consultant_runs"]:
         return "# devcrew stats\n\nNo runs logged yet. Stats appear after the first task.\n"
     lines = [
         "# devcrew stats",
@@ -169,7 +171,7 @@ def main(argv=None):
     parser.add_argument("--out")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
-    summary = summarize(load_runs(Path(args.project) / ".devcrew" / "runs.jsonl"))
+    summary = summarize(load_runs(Path(args.project) / DEVCREW_DIR / RUNS_FILE))
     text = json.dumps(summary, indent=2) if args.json else render(summary)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
