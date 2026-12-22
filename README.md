@@ -169,10 +169,13 @@ Token counts are read from Claude Code's session transcripts. Treat them as clos
 
 ## Benchmark
 
-`evals/reviewer/` holds 15 small pull requests to review: 11 with one planted problem each (SQL injection, path traversal, an API key in the logs, an off-by-one, a missed acceptance criterion, a needless wrapper class and more), which the projects' passing tests miss, and 4 clean ones that a good reviewer should approve. [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals) runs each with devcrew and without it, so the score difference is what devcrew's reviewer adds over plain Claude Code. Scoring is deterministic: no model grades another model.
+Pull requests with planted problems that the projects' passing tests miss, plus clean ones a good reviewer should approve. [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals) runs each with devcrew and without it, so the score difference is what devcrew's reviewer adds over plain Claude Code. Scoring is deterministic: no model grades another model.
+
+- **`evals/reviewer/`: 15 small cases** with one problem each, such as SQL injection or an off-by-one. In [the first run](evals/published/2026-12-22-reviewer-v1/README.md), devcrew and plain Claude Code both scored 100%, at 57% more cost for devcrew: these are too easy to tell them apart, so they serve as a smoke test.
+- **`evals/reviewer-hard/`: 10 multi-file cases** on a billing service with conventions in `CLAUDE.md`, two problems per seeded case, and decoys that look wrong but aren't.
 
 ```bash
-sh evals/run-reviewer.sh
+SUITE=reviewer-hard sh evals/run-reviewer.sh --no-publish
 ```
 
 [evals/README.md](evals/README.md) explains the cases, the scoring, how to read the results and their limits.

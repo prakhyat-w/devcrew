@@ -3,8 +3,9 @@
 # Needs Claude Code 2.1.295 or later, and on Linux or WSL2 the sandbox tools
 # (sudo apt install bubblewrap socat). Each run uses your plan's usage.
 #
-#   sh evals/run-reviewer.sh                 # 1 run per case per arm
-#   RUNS=3 sh evals/run-reviewer.sh          # the published numbers use 3
+#   sh evals/run-reviewer.sh                    # the 15 small cases, 1 run per case per arm
+#   SUITE=reviewer-hard sh evals/run-reviewer.sh  # the 10 multi-file cases
+#   RUNS=3 sh evals/run-reviewer.sh             # 3 runs each, for numbers worth publishing
 #   sh evals/run-reviewer.sh --case 'rev-clean-*'
 cd "$(dirname "$0")/.." || exit 1
 
@@ -31,7 +32,7 @@ if [ -d "$docker_dir" ] && [ -n "$(find "$docker_dir/" -mindepth 1 -type l 2>/de
   echo "devcrew: moved ~/.docker aside for the run (it holds symbolic links the sandbox refuses); it goes back when the run ends" >&2
 fi
 
-claude plugin eval . --tag reviewer --scaffold \
+claude plugin eval . --tag "${SUITE:-reviewer}" --scaffold \
   --model "${MODEL:-opus}" --runs "${RUNS:-1}" --threshold 0 \
   --allow-tools "Bash(git diff*)" "Bash(git log*)" "Bash(git show*)" "Bash(git status*)" \
     "Bash(sh .devcrew/check.sh)" \

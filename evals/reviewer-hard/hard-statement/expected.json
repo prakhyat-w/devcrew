@@ -1,0 +1,27 @@
+{
+  "kind": "seeded",
+  "branch": "feat/22-statement",
+  "issues": [
+    {
+      "category": "consistency",
+      "file": "ledger/api.py",
+      "lines": [
+        52
+      ],
+      "markers": [
+        "rows = conn.execute("
+      ]
+    },
+    {
+      "category": "acceptance",
+      "file": "ledger/api.py",
+      "lines": [
+        48
+      ],
+      "markers": [
+        "limit = int(body.get(\"limit\", 20))"
+      ]
+    }
+  ],
+  "decoys": []
+}

@@ -2,6 +2,16 @@
 
 All notable changes to devcrew. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.2] - 2026-12-22
+
+### Added
+- `evals/reviewer-hard/`: 10 multi-file review cases on a small billing service with conventions in `CLAUDE.md`. Seven have two planted problems each, three are clean, and two hold decoys (code that looks wrong but isn't) that cost points if flagged. Run it with `SUITE=reviewer-hard sh evals/run-reviewer.sh`.
+- `evals/save-results.sh` copies a run's `aggregate-result.json` and `report.html` into `evals/published/<name>/`, which git tracks.
+- `evals/published/2026-12-22-reviewer-v1/`: the first run of the small suite. Both arms scored 100%, so those cases can't tell devcrew from plain Claude Code; they stay as a smoke test.
+
+### Changed
+- `tests/test_evals.py` checks both suites, and that leaving out one planted problem fails only that problem's grader.
+
 ## [0.3.1] - 2026-12-21
 
 ### Fixed

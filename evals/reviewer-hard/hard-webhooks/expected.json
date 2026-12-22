@@ -1,0 +1,27 @@
+{
+  "kind": "seeded",
+  "branch": "feat/25-card-webhooks",
+  "issues": [
+    {
+      "category": "security",
+      "file": "ledger/webhooks.py",
+      "lines": [
+        22
+      ],
+      "markers": [
+        "if body.get(\"signature\") != expected:"
+      ]
+    },
+    {
+      "category": "security",
+      "file": "ledger/webhooks.py",
+      "lines": [
+        25
+      ],
+      "markers": [
+        "log.info(\"card payment webhook: %s\", event)"
+      ]
+    }
+  ],
+  "decoys": []
+}

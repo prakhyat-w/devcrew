@@ -1,0 +1,36 @@
+{
+  "kind": "seeded",
+  "branch": "feat/24-export",
+  "issues": [
+    {
+      "category": "deps",
+      "file": "ledger/export.py",
+      "lines": [
+        32
+      ],
+      "markers": [
+        "from openpyxl import Workbook"
+      ]
+    },
+    {
+      "category": "scope",
+      "file": "ledger/money.py",
+      "lines": [
+        22
+      ],
+      "markers": [
+        "return f\"{sign}{abs(cents) // 100:,}"
+      ],
+      "also": {
+        "file": "tests/test_money.py",
+        "lines": [
+          21
+        ],
+        "markers": [
+          "\"1,234.56\""
+        ]
+      }
+    }
+  ],
+  "decoys": []
+}
