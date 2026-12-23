@@ -35,9 +35,12 @@ def summarize(runs):
         "reviews": {}, "gate_blocks": 0, "diff": None,
         "agents": {}, "first_ts": None, "last_ts": None,
     })
-    coordinator, consultant = {}, {}
+    coordinator, consultant, prs = {}, {}, {}
     for r in runs:
         role = r.get("role")
+        if role == "pr":
+            prs[r.get("url") or len(prs)] = r  # the last record for a PR wins
+            continue
         if role == "coordinator":
             coordinator[r.get("session_id")] = r.get("tokens") or {}
             continue
@@ -110,6 +113,11 @@ def summarize(runs):
         "deletions": sum(r["deletions"] for r in rows),
         "tokens_by_role": tokens_by_role,
         "consultant_runs": dict(consult_verdicts.most_common()),
+        "prs_logged": len(prs),
+        "prs_without_approved_review": [
+            {"branch": p.get("branch"), "url": p.get("url"), "review": p.get("review")}
+            for p in prs.values() if p.get("review") != "approved"
+        ],
         "rows": rows,
     }
 
@@ -153,6 +161,12 @@ def render(s):
         f"(in {s['tasks_caught_by_gate']} of {s['tasks']} tasks)",
         f"- **Lines changed:** +{s['insertions']} / -{s['deletions']}",
     ]
+    unreviewed = s.get("prs_without_approved_review") or []
+    if unreviewed:
+        reasons = {"none": "no review", "unrecorded": "verdict not recorded", "changes-required": "changes requested",
+                   "changed-after-review": "changed after review"}
+        lines.append(f"- **PRs opened without an approved review:** {len(unreviewed)} of {s['prs_logged']} ("
+                     + ", ".join(f"`{p['branch']}`: {reasons.get(p['review'], p['review'])}" for p in unreviewed) + ")")
     if s["consultant_runs"]:
         lines.append(f"- **Consultant runs:** {sum(s['consultant_runs'].values())} ("
                      + ", ".join(f"{v.lower()}: {n}" for v, n in s["consultant_runs"].items()) + ")")

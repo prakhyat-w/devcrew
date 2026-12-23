@@ -24,7 +24,7 @@ flowchart LR
 - **Guardrails are hooks too, and they fail closed.** Agents can't push to `main`, force-push, merge PRs, read `.env` files, or change devcrew's own settings. If Python is missing, the guard blocks the action instead of silently skipping its check.
 - **A second opinion that works for you.** `/devcrew:consult` hands the coordinator's latest reply to a separate consultant that can't see the conversation, so it gets the coordinator's exact words and not its summary. It reads the repo and your goals, checks claims on the web, and returns numbered recommendations. You approve them by number, and the coordinator applies only those. `/devcrew:brief` has it draft or update your project brief.
 - **It measures itself.** Every writer, reviewer and consultant run is logged. `/devcrew:stats` reports review rounds, the first-pass approval rate, findings by category, how often the gate caught failing code, lines changed, and tokens per agent.
-- **It keeps a journal for you.** `.devcrew/journal.md` fills in by itself: every review with its full must-fix list, every time the test gate sent the writer back (with the failing output), and every PR as it's opened. Add your own notes with `/devcrew:note`. It's the record you'll want when writing up the project.
+- **It keeps a journal for you.** `.devcrew/journal.md` fills in by itself: every review with its full must-fix list, every time the test gate sent the writer back (with the failing output), and every PR as it's opened, flagged if it was opened without an approved review. Add your own notes with `/devcrew:note`. It's the record you'll want when writing up the project.
 - **It stays out of your other repos.** Every hook is a no-op in a repository without a `.devcrew/` folder.
 
 ## Install
@@ -78,7 +78,7 @@ In the VS Code extension, type `/plugins` in the chat panel, add the `prakhyat-w
 | `hooks/` + `scripts/subagent_stop.py` | Runs the quality gate when the writer finishes, and logs every writer and reviewer run. |
 | `hooks/` + `scripts/session_usage.py` | Logs the coordinator's token usage. |
 | `hooks/` + `scripts/capture_message.py` | Saves the coordinator's last three replies for the consultant. |
-| `hooks/` + `scripts/pr_log.py` | Adds each PR the coordinator opens to the journal. |
+| `hooks/` + `scripts/pr_log.py` | Adds each PR the coordinator opens to the journal, and flags one opened without an approved review. |
 | `/devcrew:init` | Sets up a repository. Safe to run again. |
 | `/devcrew:stats` | Turns the run log into a report. `--out docs/devcrew-stats.md` saves it. |
 | `/devcrew:note <text>` | Adds your own note to the journal, word for word. |
@@ -170,7 +170,7 @@ Token counts are read from Claude Code's session transcripts. Treat them as clos
 devcrew runs on your machine. Its hooks only act in repositories that contain a `.devcrew/` folder; everywhere else they exit immediately.
 
 - **Before every Bash, Read, Grep, Glob, Write, Edit and WebFetch tool call:** `scripts/guard.py` checks the command, file path or URL and blocks force-pushes, pushes to protected branches, merging PRs (with gh or GitHub's API), reading `.env` files, overwriting or staging one, a recursive `grep` that would print one, and changing `.devcrew/config.json` or deleting `.devcrew/`. It checks commands inside `bash -c`, `eval`, `$(...)`, `find -exec`, wrappers like `sudo` and `xargs`, and heredocs fed to a shell, and ignores text that doesn't run, such as comments, commit messages and PR bodies. For the consultant it blocks every write except the brief, every command outside a short read-only list, shell variables, reads outside the project, and fetching URLs with a query string or a long path. For the reviewer it blocks git commands that change the branch, and deleting, moving or editing files in the project.
-- **After every Bash tool call:** `scripts/pr_log.py` checks whether it was `gh pr create`, and if so adds the PR's title and link to the journal.
+- **After every Bash tool call:** `scripts/pr_log.py` checks whether it was `gh pr create`, and if so adds the PR's title and link to the journal. If the branch's last review wasn't `APPROVED`, or the writer changed the code after it, the entry says so, and `/devcrew:stats` lists the PR.
 - **When code-writer finishes:** `scripts/subagent_stop.py` runs your project's `.devcrew/check.sh`, a script you write and control, and records the result.
 - **When code-reviewer finishes:** the same script records the verdict, the finding categories, and the text of the must-fix findings.
 - **When the consultant finishes:** the same script records its verdict and adds its recommendations to the journal.

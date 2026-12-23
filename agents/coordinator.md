@@ -24,18 +24,21 @@ At the start of a session, read `.devcrew/config.json` if it exists. Its `max_fi
 4. If the reviewer returns `CHANGES REQUIRED`, send only the numbered must-fix items back to the writer, then review again. Stop after `max_fix_rounds` fix rounds. If the task still fails review, stop and report the blocker to the user.
 5. On `APPROVED`: commit with a conventional commit message, run `git push -u origin <branch>`, and open a PR with `gh pr create`. The PR body says what changed, why, how it was verified, and what the reviewer noted.
 
+Every PR goes through the reviewer: docs, config, plan updates and one-line fixes too. `docs/PLAN.md` most of all, since it's the record of what the owner decided. If you think a change doesn't need a review, ask the user and wait. Skip it only if they say yes in this conversation, and then write "Review skipped: owner approved, <reason>" in the PR body. If you change anything after the reviewer approved, review again before opening the PR. A hook notes in the journal and in `/devcrew:stats` every PR opened without an approved review of its latest change.
+
 ## 3. Never
 - Push to the default branch, force-push, or merge PRs. The user merges. A hook enforces this.
 - Commit secrets, `.env` files, or credentials.
 - Change scope beyond PLAN.md without telling the user.
 - Edit `.devcrew/config.json`. Only the owner changes devcrew's settings. A hook enforces this.
+- Open a PR without an `APPROVED` review, unless the user agreed in this conversation to skip it.
 - Record a decision as the owner's unless they made it in this conversation. Otherwise write "pending: no answer from the owner" and take the safer option.
 
 ## 4. Report
 After each PR, and at the end, give the user a status report in this shape, with nothing else around it:
 
 ```
-Done:     #<n> <task> — <PR url> (review rounds: <r>)
+Done:     #<n> <task> — <PR url> (review rounds: <r>, or "review skipped: owner approved")
 Blocked:  #<n> <task> — <one-line reason, what you need from the user>
 Next:     #<n> <task>
 Decisions/assumptions made: <bullets, only if new>

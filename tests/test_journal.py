@@ -127,3 +127,47 @@ def test_existing_pr_url_on_stderr_isnt_logged_as_new(repo):
                                        "https://github.com/me/app/pull/7\n"}
     run_hook("pr_log.py", pr_payload("gh pr create --fill; echo done", response), repo)
     assert not (repo / ".devcrew" / "journal.md").exists()
+
+
+def log_runs(repo, *entries):
+    import json
+    with (repo / ".devcrew" / "runs.jsonl").open("a") as f:
+        for entry in entries:
+            f.write(json.dumps(entry) + "\n")
+
+
+def open_pr(repo, number):
+    response = {"stdout": f"https://github.com/me/app/pull/{number}\n", "stderr": ""}
+    run_hook("pr_log.py", pr_payload("gh pr create --fill", response), repo)
+
+
+def test_pr_after_an_approved_review_is_plain(repo):
+    git(repo, "checkout", "-q", "-b", "feat/4-ok")
+    log_runs(repo, {"role": "writer", "branch": "feat/4-ok"},
+             {"role": "reviewer", "branch": "feat/4-ok", "verdict": "CHANGES REQUIRED"},
+             {"role": "writer", "branch": "feat/4-ok"},
+             {"role": "reviewer", "branch": "feat/4-ok", "verdict": "APPROVED"},
+             {"role": "reviewer", "branch": "feat/other", "verdict": "CHANGES REQUIRED"})
+    open_pr(repo, 4)
+    assert "no approved review" not in journal(repo)
+    last = runs(repo)[-1]
+    assert {k: last.get(k) for k in ("role", "branch", "url", "review")} == {
+        "role": "pr", "branch": "feat/4-ok", "url": "https://github.com/me/app/pull/4", "review": "approved"}
+
+
+def test_pr_without_an_approved_review_is_flagged(repo):
+    cases = [
+        ("feat/5-none", [], "no review on this branch"),
+        ("feat/6-changes", [{"role": "reviewer", "verdict": "CHANGES REQUIRED"}], "the last review asked for changes"),
+        ("feat/7-after", [{"role": "reviewer", "verdict": "APPROVED"}, {"role": "writer"}],
+         "the writer changed the code after the last review"),
+        ("feat/8-unread", [{"role": "reviewer", "verdict": "UNKNOWN"}], "the last review's verdict wasn't recorded"),
+    ]
+    for number, (branch, entries, reason) in enumerate(cases, start=5):
+        git(repo, "checkout", "-q", "-b", branch)
+        log_runs(repo, *({**e, "branch": branch} for e in entries))
+        open_pr(repo, number)
+        assert f"pull/{number} · no approved review" in journal(repo)
+        assert f"Opened without an approved review: {reason}." in journal(repo)
+    assert [r["review"] for r in runs(repo) if r["role"] == "pr"] == [
+        "none", "changes-required", "changed-after-review", "unrecorded"]

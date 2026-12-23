@@ -2,6 +2,12 @@
 
 All notable changes to devcrew. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.5] - 2026-12-23
+
+### Changed
+- The coordinator sends every PR to the reviewer, docs and plan updates included, and reviews again if anything changed after an approval. It skips a review only when the owner agrees in the conversation, and then says so in the PR and its report. Before, it could decide on its own that a docs-only change needed no review.
+- When a PR is opened without an approved review of its latest change, `pr_log.py` says so in the journal, with the reason, and `/devcrew:stats` lists it. So a skipped review is never silent.
+
 ## [0.3.4] - 2026-12-22
 
 ### Fixed
