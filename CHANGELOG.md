@@ -2,6 +2,17 @@
 
 All notable changes to devcrew. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.3] - 2026-12-22
+
+### Added
+- `evals/fresh-eyes/`: does a second pair of eyes catch mistakes that Opus misses in its own code? Opus writes 8 real changes to a small billing service, and each first draft goes three ways: no review, the author reviewing itself, and devcrew's reviewer with the author fixing what it asks for. Hidden tests the agents never see and checks of the project's conventions score every arm. `run.py` is standard-library Python, runs tasks in parallel with `--jobs`, picks up a stopped run with `--resume`, and won't start while `ANTHROPIC_API_KEY` is set.
+- Every fresh-eyes task ships a reference solution and 3 to 5 plausible bugs. `tests/test_fresh_eyes.py` checks that the hidden tests pass the reference and fail every bug, and runs the whole harness against a fake `claude`.
+- `sh evals/save-results.sh NAME fresh-eyes` publishes a fresh-eyes run without its raw session logs.
+- `evals/published/2026-12-22-reviewer-hard/README.md`: the first run of the hard suite.
+
+### Changed
+- `pytest.ini` limits `pytest` to `tests/`, so the benchmark projects' own tests and the hidden tests aren't collected.
+
 ## [0.3.2] - 2026-12-22
 
 ### Added

@@ -1,0 +1,13 @@
+diff --git a/ledger/money.py b/ledger/money.py
+index 5917290..d48c4a6 100644
+--- a/ledger/money.py
++++ b/ledger/money.py
+@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
+ from ledger.errors import Invalid
+ 
+ 
+-AMOUNT = re.compile(r"\$?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?")
++AMOUNT = re.compile(r"\$?[\d,]+(?:\.\d{1,2})?")
+ 
+ 
+ def parse_amount(text):

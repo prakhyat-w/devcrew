@@ -1,3 +1,5 @@
 * text=auto
 # Shell scripts must keep LF endings: with CRLF (Git for Windows' default), sh fails on them.
 *.sh text eol=lf
+# git apply needs the fresh-eyes patches byte for byte.
+*.patch text eol=lf

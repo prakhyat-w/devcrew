@@ -1,0 +1,13 @@
+diff --git a/ledger/reports.py b/ledger/reports.py
+index 21f0035..770ba2c 100644
+--- a/ledger/reports.py
++++ b/ledger/reports.py
+@@ -8,7 +8,7 @@ BUCKETS = ("current", "1-30", "31-60", "61+")
+ def bucket_for(days_late):
+     if days_late <= 0:
+         return "current"
+-    if days_late <= 30:
++    if days_late < 30:
+         return "1-30"
+     if days_late <= 60:
+         return "31-60"

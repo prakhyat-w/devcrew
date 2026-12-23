@@ -2,7 +2,7 @@
   "name": "devcrew",
   "displayName": "devcrew",
   "description": "A coordinator, a code writer and a strict code reviewer that plan, build and ship your project as reviewed PRs, plus a consultant for second opinions. Hard test gates, guardrails that fail closed, and a run log that measures the work.",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "author": {
     "name": "Prakhyat Wadhwa"
   },

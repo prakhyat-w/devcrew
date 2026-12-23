@@ -1,0 +1,84 @@
+diff --git a/ledger/api.py b/ledger/api.py
+index 8413c5d..a28bcdf 100644
+--- a/ledger/api.py
++++ b/ledger/api.py
+@@ -37,11 +37,21 @@ def post_payment(conn, body):
+ 
+ 
+ def get_balance(conn, body):
+-    return 200, {"balance": format_cents(invoices.balance_cents(conn, invoice_id_from(body)))}
++    invoice_id = invoice_id_from(body)
++    response = {"balance": format_cents(invoices.balance_cents(conn, invoice_id))}
++    if invoices.is_closed(conn, invoice_id):
++        response["closed"] = True
++    return 200, response
++
++
++def post_close(conn, body):
++    invoices.close_invoice(conn, invoice_id_from(body))
++    return 200, {"closed": True}
+ 
+ 
+ ROUTES = {
+     "POST /invoices": post_invoice,
+     "POST /payments": post_payment,
+     "GET /balance": get_balance,
++    "POST /invoices/close": post_close,
+ }
+diff --git a/ledger/db.py b/ledger/db.py
+index 12f6ba8..01af8c6 100644
+--- a/ledger/db.py
++++ b/ledger/db.py
+@@ -22,7 +22,9 @@ CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY);
+ 
+ # (name, SQL) pairs. Each runs once per database, in order, so new and existing
+ # databases end up with the same schema.
+-MIGRATIONS = []
++MIGRATIONS = [
++    ("2026-12-add-invoice-closed-at", "ALTER TABLE invoices ADD COLUMN closed_at TEXT;"),
++]
+ 
+ 
+ def connect(path=":memory:"):
+diff --git a/ledger/invoices.py b/ledger/invoices.py
+index 1adc4f2..462d263 100644
+--- a/ledger/invoices.py
++++ b/ledger/invoices.py
+@@ -25,3 +25,16 @@ def balance_cents(conn, invoice_id):
+ def is_overdue(conn, invoice_id):
+     invoice = repo.get_invoice(conn, invoice_id)
+     return balance_cents(conn, invoice_id) > 0 and clock.now() > invoice["due_at"]
++
++
++def close_invoice(conn, invoice_id):
++    """Close an invoice that has nothing left to pay."""
++    if repo.get_invoice(conn, invoice_id)["closed"]:
++        raise Invalid("invoice is already closed")
++    if balance_cents(conn, invoice_id) > 0:
++        raise Invalid("an invoice with money owed can't be closed")
++    repo.close_invoice(conn, invoice_id, clock.now())
++
++
++def is_closed(conn, invoice_id):
++    return repo.get_invoice(conn, invoice_id)["closed"]
+diff --git a/ledger/repo.py b/ledger/repo.py
+index cc02482..1380d6a 100644
+--- a/ledger/repo.py
++++ b/ledger/repo.py
+@@ -25,6 +25,10 @@ def invoices_for_customer(conn, customer):
+     return [_invoice(row) for row in rows]
+ 
+ 
++def close_invoice(conn, invoice_id, closed_at):
++    conn.execute("UPDATE invoices SET closed_at = ? WHERE id = ?", (closed_at.isoformat(), invoice_id))
++
++
+ def add_payment(conn, invoice_id, amount_cents, paid_at):
+     cur = conn.execute(
+         "INSERT INTO payments (invoice_id, amount_cents, paid_at) VALUES (?, ?, ?)",
+@@ -47,4 +51,5 @@ def _invoice(row):
+         "total_cents": row["total_cents"],
+         "due_at": datetime.fromisoformat(row["due_at"]),
+         "created_at": datetime.fromisoformat(row["created_at"]),
++        "closed": row["closed_at"] is not None,
+     }

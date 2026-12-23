@@ -1,0 +1,13 @@
+diff --git a/ledger/export.py b/ledger/export.py
+index f97d99d..0ed9db5 100644
+--- a/ledger/export.py
++++ b/ledger/export.py
+@@ -15,7 +15,7 @@ def invoices_csv(conn, customer):
+         writer.writerow([
+             invoice["id"],
+             format_cents(invoice["total_cents"]),
+-            format_cents(invoices.balance_cents(conn, invoice["id"])),
++            format_cents(invoice["total_cents"]),
+             invoice["due_at"].date().isoformat(),
+         ])
+     return out.getvalue()
