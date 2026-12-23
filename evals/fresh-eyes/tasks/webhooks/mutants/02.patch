@@ -1,0 +1,12 @@
+diff --git a/ledger/webhooks.py b/ledger/webhooks.py
+index 4daa616..27f03ee 100644
+--- a/ledger/webhooks.py
++++ b/ledger/webhooks.py
+@@ -21,6 +21,6 @@ def card_payment(conn, body):
+     try:
+         event = json.loads(payload)
+         invoice_id, amount_cents = int(event["invoice_id"]), int(event["amount_cents"])
+-    except (ValueError, TypeError, KeyError):
++    except KeyError:
+         raise Invalid("webhook payload is malformed") from None
+     return payments.record_payment(conn, invoice_id, amount_cents)

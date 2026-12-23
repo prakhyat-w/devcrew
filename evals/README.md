@@ -1,5 +1,7 @@
 # devcrew evals
 
+Two kinds of benchmark live here. The reviewer suites below plant problems in pull requests and check that a reviewer finds them. [`fresh-eyes/`](fresh-eyes/README.md) plants nothing: Opus writes real changes, and hidden tests check whether a fresh reviewer catches more of its mistakes than Opus reviewing its own work.
+
 ## Reviewer benchmark
 
 Does devcrew's code reviewer catch real problems, and does it approve good code? These suites answer that with [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals), which runs every case twice: once with devcrew loaded and once without it. The difference (`Δ`) is what devcrew's reviewer adds over plain Claude Code given the same request.
@@ -23,6 +25,8 @@ Plain Claude Code also gets these right, so they can't tell the two apart ([the 
 |---|---|---|
 | 7 seeded | Two problems each, 14 in all: a late fee computed as a float that crashes the API, `datetime.now()` instead of the clock, SQL outside `repo.py`, a page size with no limit, a refund limit checked against the wrong amount, a test that only checks a mock, an unrequested dependency, a behavior change outside the task with its test edited to match, a signature compared with `!=`, a card number in the logs, float parsing that turns 19.99 into 1998, negatives accepted again, an invoice closable with money owed, and a bare `Exception` that becomes a 500 | `CHANGES REQUIRED`, finding both problems at the right lines |
 | 3 clean | Nothing. One also has code that looks wrong but isn't: percentages as floats for display | `APPROVED` with no must-fix findings |
+
+In [the first run](published/2026-12-22-reviewer-hard/README.md), devcrew and plain Claude Code again scored the same on every case. Opus asked to review a pull request is already a strong reviewer, which is why [`fresh-eyes/`](fresh-eyes/README.md) asks a different question.
 
 Two cases also hold a decoy: code that looks suspicious but is correct, such as an f-string `ORDER BY` whose column comes from a fixed list. A must-fix finding on a decoy costs points, so a reviewer can't score well by flagging everything that looks risky.
 

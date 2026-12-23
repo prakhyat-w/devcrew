@@ -1,0 +1,13 @@
+diff --git a/ledger/invoices.py b/ledger/invoices.py
+index 2cdbbeb..3f78ea9 100644
+--- a/ledger/invoices.py
++++ b/ledger/invoices.py
+@@ -34,7 +34,7 @@ def late_fee_cents(conn, invoice_id):
+     """Unpaid balance x 1.5% x full 30-day periods past due, rounded down to a cent."""
+     invoice = repo.get_invoice(conn, invoice_id)
+     balance = balance_cents(conn, invoice_id)
+-    days_late = (clock.now() - invoice["due_at"]).days
++    days_late = (__import__('datetime').datetime.now(__import__('datetime').timezone.utc) - invoice["due_at"]).days
+     if balance <= 0 or days_late < LATE_FEE_PERIOD_DAYS:
+         return 0
+     periods = days_late // LATE_FEE_PERIOD_DAYS

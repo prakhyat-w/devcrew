@@ -1,0 +1,37 @@
+diff --git a/ledger/api.py b/ledger/api.py
+index 8413c5d..3d0eced 100644
+--- a/ledger/api.py
++++ b/ledger/api.py
+@@ -40,8 +40,14 @@ def get_balance(conn, body):
+     return 200, {"balance": format_cents(invoices.balance_cents(conn, invoice_id_from(body)))}
+ 
+ 
++def post_refund(conn, body):
++    refund_id = payments.record_refund(conn, invoice_id_from(body), parse_amount(body.get("amount", "")))
++    return 201, {"id": refund_id}
++
++
+ ROUTES = {
+     "POST /invoices": post_invoice,
+     "POST /payments": post_payment,
+     "GET /balance": get_balance,
++    "POST /refunds": post_refund,
+ }
+diff --git a/ledger/payments.py b/ledger/payments.py
+index e4c46aa..2789a6f 100644
+--- a/ledger/payments.py
++++ b/ledger/payments.py
+@@ -10,3 +10,13 @@ def record_payment(conn, invoice_id, amount_cents):
+     if amount_cents > invoices.balance_cents(conn, invoice_id):
+         raise Invalid("payment is more than the balance")
+     return repo.add_payment(conn, invoice_id, amount_cents, clock.now())
++
++
++def record_refund(conn, invoice_id, amount_cents):
++    """A refund is a negative payment, up to what has been paid net of earlier refunds."""
++    if amount_cents <= 0:
++        raise Invalid("refund must be positive")
++    repo.get_invoice(conn, invoice_id)
++    if amount_cents > repo.paid_cents(conn, invoice_id):
++        raise Invalid("refund is more than was paid")
++    return repo.add_payment(conn, invoice_id, -amount_cents, clock.now())

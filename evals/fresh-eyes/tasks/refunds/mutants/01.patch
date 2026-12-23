@@ -1,0 +1,13 @@
+diff --git a/ledger/payments.py b/ledger/payments.py
+index 2789a6f..24db200 100644
+--- a/ledger/payments.py
++++ b/ledger/payments.py
+@@ -14,7 +14,7 @@ def record_payment(conn, invoice_id, amount_cents):
+ 
+ def record_refund(conn, invoice_id, amount_cents):
+     """A refund is a negative payment, up to what has been paid net of earlier refunds."""
+-    if amount_cents <= 0:
++    if amount_cents < 0:
+         raise Invalid("refund must be positive")
+     repo.get_invoice(conn, invoice_id)
+     if amount_cents > repo.paid_cents(conn, invoice_id):

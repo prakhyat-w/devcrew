@@ -1,0 +1,13 @@
+diff --git a/ledger/repo.py b/ledger/repo.py
+index e99dc5c..21c1248 100644
+--- a/ledger/repo.py
++++ b/ledger/repo.py
+@@ -54,7 +54,7 @@ def statement(conn, customer, limit, offset):
+     rows = conn.execute(
+         "SELECT i.id, i.total_cents - COALESCE(SUM(p.amount_cents), 0) AS balance_cents "
+         "FROM invoices i LEFT JOIN payments p ON p.invoice_id = i.id "
+-        "WHERE i.customer = ? GROUP BY i.id ORDER BY i.id DESC LIMIT ? OFFSET ?",
++        "WHERE ? IS NOT NULL GROUP BY i.id ORDER BY i.id DESC LIMIT ? OFFSET ?",
+         (customer, limit, offset),
+     )
+     return [{"id": row["id"], "balance_cents": row["balance_cents"]} for row in rows]

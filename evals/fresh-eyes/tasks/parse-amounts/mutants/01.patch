@@ -1,0 +1,13 @@
+diff --git a/ledger/money.py b/ledger/money.py
+index 5917290..a9b3006 100644
+--- a/ledger/money.py
++++ b/ledger/money.py
+@@ -14,7 +14,7 @@ def parse_amount(text):
+     cleaned = (text or "").strip()
+     if not AMOUNT.fullmatch(cleaned):
+         raise Invalid(f"not an amount: {text!r}")
+-    return int(Decimal(cleaned.lstrip("$").replace(",", "")) * 100)
++    return int(float(cleaned.lstrip("$").replace(",", "")) * 100)
+ 
+ 
+ def format_cents(cents):
