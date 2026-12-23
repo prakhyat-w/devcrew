@@ -23,7 +23,6 @@ flowchart LR
 - **The reviewer has no stake in the code.** It has no edit tools, a hook stops it from changing the branch or deleting files, it runs on Opus at high effort, and only sees the task and the diff, not the writer's opinion of its own work. Every finding must cite a file and line and carry a category: `bug`, `security`, `acceptance`, `slop`, `tests`, `scope`, `deps` or `consistency`.
 - **Guardrails are hooks too, and they fail closed.** Agents can't push to `main`, force-push, merge PRs, read `.env` files, or change devcrew's own settings. If Python is missing, the guard blocks the action instead of silently skipping its check.
 - **A second opinion that works for you.** `/devcrew:consult` hands the coordinator's latest reply to a separate consultant that can't see the conversation, so it gets the coordinator's exact words and not its summary. It reads the repo and your goals, checks claims on the web, and returns numbered recommendations. You approve them by number, and the coordinator applies only those. `/devcrew:brief` has it draft or update your project brief.
-- **The reviewer is benchmarked.** Suites of seeded bugs and clean near-misses measure how often it catches real problems and how often it approves good code, against plain Claude Code on the same requests. A second experiment measures what a fresh reviewer catches in Opus's own first drafts, against Opus reviewing itself. See [the benchmark](#benchmark).
 - **It measures itself.** Every writer, reviewer and consultant run is logged. `/devcrew:stats` reports review rounds, the first-pass approval rate, findings by category, how often the gate caught failing code, lines changed, and tokens per agent.
 - **It keeps a journal for you.** `.devcrew/journal.md` fills in by itself: every review with its full must-fix list, every time the test gate sent the writer back (with the failing output), and every PR as it's opened. Add your own notes with `/devcrew:note`. It's the record you'll want when writing up the project.
 - **It stays out of your other repos.** Every hook is a no-op in a repository without a `.devcrew/` folder.
@@ -86,7 +85,6 @@ In the VS Code extension, type `/plugins` in the chat panel, add the `prakhyat-w
 | `/devcrew:consult [question]` | A second opinion on the coordinator's latest reply, or on whatever you ask. |
 | `/devcrew:brief [idea or change]` | Drafts `docs/BRIEF.md` for a new project, or updates the brief of an existing one. |
 | `scripts/run.sh` | Finds Python for every hook and skill, on Linux, macOS and Windows. |
-| `evals/` | The reviewer benchmark and the fresh-eyes experiment. |
 
 ## The quality gate
 
@@ -167,21 +165,6 @@ Token counts are read from Claude Code's session transcripts. Treat them as clos
 
 (That excerpt shows the format; your entries come from your own runs.)
 
-## Benchmark
-
-Pull requests with planted problems that the projects' passing tests miss, plus clean ones a good reviewer should approve. [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals) runs each with devcrew and without it, so the score difference is what devcrew's reviewer adds over plain Claude Code. Scoring is deterministic: no model grades another model.
-
-- **`evals/reviewer/`: 15 small cases** with one problem each, such as SQL injection or an off-by-one. In [the first run](evals/published/2026-12-22-reviewer-v1/README.md), devcrew and plain Claude Code both scored 100%, at 57% more cost for devcrew: these are too easy to tell them apart, so they serve as a smoke test.
-- **`evals/reviewer-hard/`: 10 multi-file cases** on a billing service with conventions in `CLAUDE.md`, two problems per seeded case, and decoys that look wrong but aren't. In [the first run](evals/published/2026-12-22-reviewer-hard/README.md), both arms again scored the same.
-- **`evals/fresh-eyes/`: nothing planted.** Opus writes 8 real changes to the billing service, then the same first draft goes three ways: no review, the author reviewing itself, and devcrew's reviewer, which hasn't seen the work. Hidden tests the agents never see, plus convention checks, score each. It asks whether a second pair of eyes catches what the author misses, not whether devcrew's reviewer beats other reviewers. See [its README](evals/fresh-eyes/README.md).
-
-```bash
-SUITE=reviewer-hard sh evals/run-reviewer.sh --no-publish
-python3 evals/fresh-eyes/run.py --runs 1 --tasks late-fees
-```
-
-[evals/README.md](evals/README.md) explains the cases, the scoring, how to read the results and their limits.
-
 ## What devcrew runs and stores
 
 devcrew runs on your machine. Its hooks only act in repositories that contain a `.devcrew/` folder; everywhere else they exit immediately.
@@ -216,9 +199,7 @@ devcrew is built for Claude Code. In claude.ai chat, agents and hooks don't load
 ## Development
 
 ```bash
-python3 -m pytest -q                  # hook script and benchmark-case tests
-sh evals/run-reviewer.sh              # the reviewer benchmark (uses your plan's usage)
-python3 evals/fresh-eyes/run.py       # the fresh-eyes experiment (uses your plan's usage)
+python3 -m pytest -q                  # hook script tests
 claude plugin validate --strict .     # manifest and frontmatter checks
 claude --plugin-dir .                 # try the plugin from this checkout
 ```

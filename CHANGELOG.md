@@ -2,13 +2,21 @@
 
 All notable changes to devcrew. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.4] - 2026-12-22
+
+### Fixed
+- Reviews were recorded as `UNKNOWN`, with no findings, when Claude Code's hook passed no reply text. The hook now reads the reviewer's last reply from its own transcript when that happens, and does the same for the consultant. A review with no reply anywhere is marked `reply_missing` in `.devcrew/runs.jsonl`.
+- `/devcrew:stats` counted tasks whose review verdicts weren't recorded as reviewed and never approved, which pulled the first-pass approval rate and review rounds down. It now lists them on a line of their own and leaves them out of those figures. A review that the hook logged twice counts once.
+
+### Removed
+- The reviewer benchmark and the fresh-eyes experiment (`evals/`), with their tests and `pytest.ini`. They live in a separate repository for now.
+
 ## [0.3.3] - 2026-12-22
 
 ### Added
 - `evals/fresh-eyes/`: does a second pair of eyes catch mistakes that Opus misses in its own code? Opus writes 8 real changes to a small billing service, and each first draft goes three ways: no review, the author reviewing itself, and devcrew's reviewer with the author fixing what it asks for. Hidden tests the agents never see and checks of the project's conventions score every arm. `run.py` is standard-library Python, runs tasks in parallel with `--jobs`, picks up a stopped run with `--resume`, and won't start while `ANTHROPIC_API_KEY` is set.
 - Every fresh-eyes task ships a reference solution and 3 to 5 plausible bugs. `tests/test_fresh_eyes.py` checks that the hidden tests pass the reference and fail every bug, and runs the whole harness against a fake `claude`.
 - `sh evals/save-results.sh NAME fresh-eyes` publishes a fresh-eyes run without its raw session logs.
-- `evals/published/2026-12-22-reviewer-hard/README.md`: the first run of the hard suite.
 
 ### Changed
 - `pytest.ini` limits `pytest` to `tests/`, so the benchmark projects' own tests and the hidden tests aren't collected.
@@ -18,7 +26,6 @@ All notable changes to devcrew. The format follows [Keep a Changelog](https://ke
 ### Added
 - `evals/reviewer-hard/`: 10 multi-file review cases on a small billing service with conventions in `CLAUDE.md`. Seven have two planted problems each, three are clean, and two hold decoys (code that looks wrong but isn't) that cost points if flagged. Run it with `SUITE=reviewer-hard sh evals/run-reviewer.sh`.
 - `evals/save-results.sh` copies a run's `aggregate-result.json` and `report.html` into `evals/published/<name>/`, which git tracks.
-- `evals/published/2026-12-22-reviewer-v1/`: the first run of the small suite. Both arms scored 100%, so those cases can't tell devcrew from plain Claude Code; they stay as a smoke test.
 
 ### Changed
 - `tests/test_evals.py` checks both suites, and that leaving out one planted problem fails only that problem's grader.

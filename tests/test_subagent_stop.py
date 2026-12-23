@@ -99,3 +99,44 @@ def test_gate_reports_a_missing_shell_instead_of_crashing(repo, monkeypatch):
     monkeypatch.setattr(subagent_stop.subprocess, "run", no_shell)
     gate, output = subagent_stop.run_check(repo, repo / ".devcrew", 30)
     assert gate == "fail" and "couldn't run" in output
+
+
+REVIEW_TEXT = "VERDICT: CHANGES REQUIRED\nChecks: pass\nMust fix:\n1. [bug] a.py:3 — off by one — fix it\n"
+
+
+def assistant(msg_id, *blocks):
+    return json.dumps({"type": "assistant", "message": {"id": msg_id, "role": "assistant", "content": list(blocks)}})
+
+
+def text(value):
+    return {"type": "text", "text": value}
+
+
+def test_review_read_from_transcript_when_the_reply_is_missing(repo, tmp_path_factory):
+    transcript = tmp_path_factory.mktemp("transcripts") / "reviewer.jsonl"
+    transcript.write_text("\n".join([
+        assistant("m1", text("Let me look at the diff."), {"type": "tool_use", "name": "Bash", "input": {}}),
+        json.dumps({"type": "user", "message": {"role": "user", "content": "tool output VERDICT: APPROVED"}}),
+        # Streaming writes one message as several records with the same id.
+        assistant("m2", text("VERDICT: CHANGES REQUIRED\nChecks: pass")),
+        assistant("m2", text("VERDICT: CHANGES REQUIRED\nChecks: pass"), text("Must fix:\n1. [bug] a.py:3 — off by one")),
+        "not json",
+    ]) + "\n")
+    for missing in ("", None):
+        event = {**reviewer_stop(missing), "agent_transcript_path": str(transcript)}
+        run_hook("subagent_stop.py", event, repo)
+    assert [(r["verdict"], r["findings"], r.get("reply_missing")) for r in runs(repo)] == \
+        [("CHANGES REQUIRED", ["bug"], None)] * 2
+    assert "1. [bug] a.py:3" in (repo / ".devcrew" / "journal.md").read_text()
+
+
+def test_hook_reply_wins_over_the_transcript(repo, tmp_path_factory):
+    transcript = tmp_path_factory.mktemp("transcripts") / "reviewer.jsonl"
+    transcript.write_text(assistant("m1", text("VERDICT: APPROVED")) + "\n")
+    run_hook("subagent_stop.py", {**reviewer_stop(REVIEW_TEXT), "agent_transcript_path": str(transcript)}, repo)
+    assert runs(repo)[-1]["verdict"] == "CHANGES REQUIRED"
+
+
+def test_no_reply_anywhere_is_marked(repo):
+    run_hook("subagent_stop.py", {**reviewer_stop(None), "agent_transcript_path": "/nonexistent.jsonl"}, repo)
+    assert (runs(repo)[-1]["verdict"], runs(repo)[-1]["reply_missing"]) == ("UNKNOWN", True)

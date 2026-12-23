@@ -32,7 +32,7 @@ def add_tokens(a, b):
 
 def summarize(runs):
     tasks = defaultdict(lambda: {
-        "reviews": [], "findings": [], "gate_blocks": 0, "diff": None,
+        "reviews": {}, "gate_blocks": 0, "diff": None,
         "agents": {}, "first_ts": None, "last_ts": None,
     })
     coordinator, consultant = {}, {}
@@ -55,8 +55,10 @@ def summarize(runs):
             t["gate_blocks"] += 1 if r.get("sent_back") else 0
             t["diff"] = r.get("diff") or t["diff"]
         else:
-            t["reviews"].append(r.get("verdict", "UNKNOWN"))
-            t["findings"].extend(r.get("findings") or [])
+            # A hook can fire twice for one review; the last record for an agent wins.
+            key = r.get("agent_id") or f"review-{len(t['reviews'])}"
+            t["reviews"].pop(key, None)
+            t["reviews"][key] = (r.get("verdict", "UNKNOWN"), r.get("findings") or [])
 
     tokens_by_role = {"coordinator": {}, "writer": {}, "reviewer": {}, "consultant": {}}
     for tok in coordinator.values():
@@ -71,14 +73,18 @@ def summarize(runs):
         for role, tok in t["agents"].values():
             tokens_by_role[role] = add_tokens(tokens_by_role[role], tok)
             task_tokens = add_tokens(task_tokens, tok)
-        findings.update(t["findings"])
+        verdicts = [verdict for verdict, _ in t["reviews"].values()]
+        task_findings = [cat for _, cats in t["reviews"].values() for cat in cats]
+        findings.update(task_findings)
         diff = t["diff"] or {}
         rows.append({
             "branch": branch,
-            "rounds": len(t["reviews"]),
-            "first_verdict": t["reviews"][0] if t["reviews"] else None,
-            "final_verdict": t["reviews"][-1] if t["reviews"] else None,
-            "findings": len(t["findings"]),
+            "rounds": len(verdicts),
+            "first_verdict": verdicts[0] if verdicts else None,
+            "final_verdict": verdicts[-1] if verdicts else None,
+            # Every review's verdict was read. Without that, rounds and approvals are guesses.
+            "recorded": bool(verdicts) and "UNKNOWN" not in verdicts,
+            "findings": len(task_findings),
             "gate_blocks": t["gate_blocks"],
             "insertions": diff.get("insertions", 0),
             "deletions": diff.get("deletions", 0),
@@ -87,11 +93,12 @@ def summarize(runs):
         })
     rows.sort(key=lambda row: row["first_ts"] or "")
 
-    reviewed = [r for r in rows if r["rounds"]]
+    reviewed = [r for r in rows if r["recorded"]]
     approved = [r for r in reviewed if r["final_verdict"] == "APPROVED"]
     return {
         "tasks": len(rows),
         "reviewed": len(reviewed),
+        "reviews_not_recorded": sum(1 for r in rows if r["rounds"] and not r["recorded"]),
         "approved": len(approved),
         "first_pass_approved": sum(r["first_verdict"] == "APPROVED" for r in reviewed),
         "review_rounds": sum(r["rounds"] for r in reviewed),
@@ -126,10 +133,17 @@ def total_input(tok):
 def render(s):
     if not s["tasks"] and not s["consultant_runs"]:
         return "# devcrew stats\n\nNo runs logged yet. Stats appear after the first task.\n"
+    not_recorded = s.get("reviews_not_recorded", 0)
     lines = [
         "# devcrew stats",
         "",
         f"- **Tasks:** {s['tasks']} ({s['reviewed']} reviewed, {s['approved']} approved)",
+    ]
+    if not_recorded:
+        had = "task had" if not_recorded == 1 else "tasks had"
+        lines.append(f"- **Reviews not recorded:** {not_recorded} {had} a review whose verdict devcrew "
+                     "couldn't read, so they're left out of the approval and review-round figures")
+    lines += [
         f"- **Approved on the first review:** {s['first_pass_approved']} of {s['reviewed']} "
         f"({pct(s['first_pass_approved'], s['reviewed'])})",
         "- **Review rounds per reviewed task:** "

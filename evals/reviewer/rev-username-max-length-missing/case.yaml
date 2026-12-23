@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: rev-username-max-length-missing
-context:
-  scaffold_script: setup.sh
