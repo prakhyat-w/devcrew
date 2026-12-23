@@ -107,3 +107,17 @@ def test_unread_reviews_are_reported_apart_not_as_rejections():
     assert "Reviews not recorded:** 1 task had" in text
     assert "Approved on the first review:** 0 of 1 (0%)" in text
     assert "Reviews not recorded" not in stats.render(stats.summarize(RUNS))
+
+
+def test_prs_without_an_approved_review_are_listed():
+    runs = RUNS + [
+        {"role": "pr", "branch": "feat/1-a", "url": "https://x/pull/1", "review": "approved"},
+        {"role": "pr", "branch": "feat/2-b", "url": "https://x/pull/2", "review": "none"},
+        {"role": "pr", "branch": "feat/3-c", "url": "https://x/pull/3", "review": "changed-after-review"},
+    ]
+    s = stats.summarize(runs)
+    assert s["prs_logged"] == 3 and [p["branch"] for p in s["prs_without_approved_review"]] == ["feat/2-b", "feat/3-c"]
+    assert ("PRs opened without an approved review:** 2 of 3 (`feat/2-b`: no review, "
+            "`feat/3-c`: changed after review)") in stats.render(s)
+    assert "without an approved review" not in stats.render(stats.summarize(RUNS))
+    assert stats.summarize(runs)["tasks"] == stats.summarize(RUNS)["tasks"]  # PRs aren't tasks
