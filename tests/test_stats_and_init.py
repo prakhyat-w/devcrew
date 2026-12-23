@@ -83,3 +83,27 @@ def test_stats_reports_consultant_only_runs(tmp_path, capsys):
         json.dumps({"role": "consultant", "agent_id": "c1", "verdict": "AGREE", "tokens": {}}) + "\n")
     stats.main(["--project", str(tmp_path)])
     assert "Consultant runs:** 1 (agree: 1)" in capsys.readouterr().out
+
+
+def test_unread_reviews_are_reported_apart_not_as_rejections():
+    runs = [
+        # An old task whose reviews devcrew couldn't read.
+        {"ts": "1", "role": "writer", "agent_id": "w1", "branch": "feat/1-old", "sent_back": False, "tokens": tok(1, 1)},
+        {"ts": "2", "role": "reviewer", "agent_id": "r1", "branch": "feat/1-old", "verdict": "UNKNOWN", "findings": []},
+        {"ts": "3", "role": "reviewer", "agent_id": "r2", "branch": "feat/1-old", "verdict": "UNKNOWN", "findings": []},
+        # One review logged twice by the hook: the second record is the real one.
+        {"ts": "4", "role": "reviewer", "agent_id": "r3", "branch": "feat/2-new", "verdict": "UNKNOWN", "findings": []},
+        {"ts": "5", "role": "reviewer", "agent_id": "r3", "branch": "feat/2-new", "verdict": "CHANGES REQUIRED",
+         "findings": ["bug", "tests"]},
+        {"ts": "6", "role": "reviewer", "agent_id": "r4", "branch": "feat/2-new", "verdict": "APPROVED", "findings": []},
+    ]
+    s = stats.summarize(runs)
+    assert (s["tasks"], s["reviewed"], s["reviews_not_recorded"], s["approved"]) == (2, 1, 1, 1)
+    assert (s["first_pass_approved"], s["review_rounds"], s["findings_total"]) == (0, 2, 2)
+    old, new = s["rows"]
+    assert (old["recorded"], new["recorded"], new["rounds"], new["first_verdict"]) == (False, True, 2, "CHANGES REQUIRED")
+    text = stats.render(s)
+    assert "Tasks:** 2 (1 reviewed, 1 approved)" in text
+    assert "Reviews not recorded:** 1 task had" in text
+    assert "Approved on the first review:** 0 of 1 (0%)" in text
+    assert "Reviews not recorded" not in stats.render(stats.summarize(RUNS))

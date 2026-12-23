@@ -148,6 +148,42 @@ def default_branch(project):
     return ""
 
 
+def last_assistant_text(path):
+    """The text of the last assistant message in a Claude Code transcript (JSONL), or "".
+
+    Used when a hook's input has no last_assistant_message. Streaming can write one
+    message as several records with the same id, so the text blocks of the last
+    message id that has any text are joined in order.
+    """
+    if not path:
+        return ""
+    p = Path(os.path.expanduser(path))
+    if not p.is_file():
+        return ""
+    texts, last_id = {}, None
+    with open(p, encoding="utf-8", errors="replace") as f:
+        for n, line in enumerate(f):
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            msg = record.get("message") if isinstance(record, dict) else None
+            if not isinstance(msg, dict) or msg.get("role") != "assistant":
+                continue
+            content = msg.get("content")
+            blocks = [content] if isinstance(content, str) else content if isinstance(content, list) else []
+            found = [b if isinstance(b, str) else b.get("text", "") for b in blocks
+                     if isinstance(b, str) or (isinstance(b, dict) and b.get("type") == "text")]
+            found = [t for t in found if t.strip()]
+            if not found:
+                continue
+            key = msg.get("id") or record.get("uuid") or n
+            seen = texts.setdefault(key, [])
+            seen.extend(t for t in found if t not in seen)
+            last_id = key
+    return "\n".join(texts[last_id]) if last_id is not None else ""
+
+
 def transcript_usage(path):
     """Sum token usage from a Claude Code transcript (JSONL). Best effort.
 

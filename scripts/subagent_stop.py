@@ -19,6 +19,7 @@ from devcrew_common import (
     default_branch,
     devcrew_dir,
     git,
+    last_assistant_text,
     load_config,
     project_dir,
     read_hook_input,
@@ -120,6 +121,12 @@ def record_consultant(dc_dir, entry, message):
     append_journal(dc_dir, entry["branch"], title, "\n".join(recs))
 
 
+def agent_reply(data):
+    """The agent's final reply. Some Claude Code versions leave last_assistant_message
+    empty, which recorded every review as UNKNOWN; the agent's transcript has it too."""
+    return (data.get("last_assistant_message") or "").strip() or last_assistant_text(data.get("agent_transcript_path"))
+
+
 def gate_attempt(dc_dir, agent_id):
     state = dc_dir / STATE_DIR
     state.mkdir(exist_ok=True)
@@ -155,12 +162,14 @@ def main():
     }
 
     if role == "consultant":
-        record_consultant(dc_dir, entry, data.get("last_assistant_message"))
+        record_consultant(dc_dir, entry, agent_reply(data))
         return 0
 
     if role == "reviewer":
-        message = data.get("last_assistant_message")
+        message = agent_reply(data)
         entry["verdict"], entry["findings"] = parse_review(message)
+        if not message:
+            entry["reply_missing"] = True
         append_run(dc_dir, entry)
         items = finding_lines(message) if entry["verdict"] != "APPROVED" else []
         append_journal(dc_dir, entry["branch"], f"Review: {entry['verdict']}",
