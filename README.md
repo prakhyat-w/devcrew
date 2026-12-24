@@ -2,6 +2,8 @@
 
 A small engineering team for [Claude Code](https://code.claude.com). A **coordinator** plans your project, a **code writer** implements one task at a time, and a **strict code reviewer** has to approve every change before it's pushed. Each task ends as a pull request that only you can merge. When you want a second opinion on a plan or a decision, a **consultant** that works for you, not the coordinator, checks it. Every run is logged so you can see how the team actually performed.
 
+devcrew works in Claude Code only: the terminal, the IDE extensions and the desktop app's Code tab. claude.ai chat doesn't run a plugin's agents or hooks, so installing it there does nothing useful.
+
 ```mermaid
 flowchart LR
     You([You: the brief]) --> C[Coordinator<br/>plans docs/PLAN.md]
@@ -44,7 +46,7 @@ Or inside a Claude Code session:
 
 In the VS Code extension, type `/plugins` in the chat panel, add the `prakhyat-w/devcrew` marketplace, and install **devcrew**.
 
-**Requirements:** Claude Code 2.1.295 or later (CLI or VS Code extension) on a paid Claude plan, `git`, the [GitHub CLI](https://cli.github.com) signed in with `gh auth login`, Python 3.10+, and `sh`. On Windows, use WSL, or Git Bash (it comes with Git for Windows). devcrew finds Python as `python3`, `python` or `py -3`; set `DEVCREW_PYTHON` to its full path if it's somewhere else. On Windows without Git Bash, Claude Code can't run devcrew's hooks, and because the guard fails closed it then blocks tool calls in every project, so install Git for Windows first.
+**Requirements:** Claude Code 2.1.328 or later (CLI or VS Code extension) on a paid Claude plan, `git`, the [GitHub CLI](https://cli.github.com) signed in with `gh auth login`, Python 3.10+, and `sh`. On Windows, use WSL, or Git Bash (it comes with Git for Windows). devcrew finds Python as `python3`, `python` or `py -3`; set `DEVCREW_PYTHON` to its full path if it's somewhere else. On Windows without Git Bash, Claude Code can't run devcrew's hooks, and because the guard fails closed it then blocks tool calls in every project, so install Git for Windows first.
 
 ## Quick start
 
@@ -177,7 +179,7 @@ devcrew runs on your machine. Its hooks only act in repositories that contain a 
 - **At the end of each turn:** `scripts/session_usage.py` reads Claude Code's local transcript file to count tokens, and `scripts/capture_message.py` saves the coordinator's reply to `.devcrew/state/messages.json` (the last three).
 - **When you run `/devcrew:consult` or `/devcrew:brief`:** `scripts/consult_context.py` reads those saved replies, `git status` and `git log`, and lists open PRs with `gh pr list`.
 - **What it writes:** `.devcrew/runs.jsonl` (token counts, models, branch names, verdicts, diff sizes), `.devcrew/journal.md` (the entries above, including the reviewer's findings and the tail of failing check output), and `.devcrew/state/`. `/devcrew:init` also creates `.devcrew/check.sh`, `.devcrew/config.json`, `CLAUDE.md` and `docs/OWNER.md`, sets `"agent"` in `.claude/settings.json`, and adds lines to `.gitignore`.
-- **Network:** the scripts make no requests of their own apart from `gh pr list`. The agents push branches and open PRs with your own `git` and `gh` credentials, and the consultant uses Claude Code's web search and fetch tools to check facts.
+- **Network:** the scripts make no requests of their own apart from `gh pr list`. The manifest declares the hosts this reaches, `github.com` and `api.github.com`, so `claude plugin validate` lists them. The agents push branches and open PRs with your own `git` and `gh` credentials, and the consultant uses Claude Code's web search and fetch tools to check facts.
 
 devcrew is built for Claude Code. In claude.ai chat, agents and hooks don't load.
 

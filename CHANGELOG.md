@@ -2,6 +2,13 @@
 
 All notable changes to devcrew. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.6] - 2026-12-24
+
+### Changed
+- `plugin.json` declares the hosts devcrew reaches, `github.com` and `api.github.com` (through `gh` and `git`), for Anthropic's plugin directory review. The field doesn't allow or block anything. It needs Claude Code 2.1.328 or later, so that's the new minimum.
+- More discovery keywords in `plugin.json`: code-reviewer, agents, guardrails and pull-requests.
+- The README says up front that devcrew works in Claude Code only, because claude.ai chat doesn't run a plugin's agents or hooks.
+
 ## [0.3.5] - 2026-12-23
 
 ### Changed
