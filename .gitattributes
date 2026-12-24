@@ -1,3 +1,5 @@
-* text=auto
-# Shell scripts must keep LF endings: with CRLF (Git for Windows' default), sh fails on them.
+# Every text file is checked out with LF line endings on every system, so the files people
+# install match what Anthropic's plugin directory validated. sh also fails on CRLF scripts.
+* text=auto eol=lf
 *.sh text eol=lf
+*.png -text

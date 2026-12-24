@@ -1,117 +1,106 @@
-# devcrew
+<h1 align="center">devcrew</h1>
 
-A small engineering team for [Claude Code](https://code.claude.com). A **coordinator** plans your project, a **code writer** implements one task at a time, and a **strict code reviewer** has to approve every change before it's pushed. Each task ends as a pull request that only you can merge. When you want a second opinion on a plan or a decision, a **consultant** that works for you, not the coordinator, checks it. Every run is logged so you can see how the team actually performed.
+<div align="center">
 
-devcrew works in Claude Code only: the terminal, the IDE extensions and the desktop app's Code tab. claude.ai chat doesn't run a plugin's agents or hooks, so installing it there does nothing useful.
+![Four little robots and a smirking boss in goggles stand in front of a bank vault marked main](assets/icon.svg)
 
-```mermaid
-flowchart LR
-    You([You: the brief]) --> C[Coordinator<br/>plans docs/PLAN.md]
-    C -->|task| W[Code writer]
-    W -->|finishes| G{{Quality gate<br/>.devcrew/check.sh}}
-    G -->|fails: sent back with output| W
-    G -->|passes| R[Code reviewer<br/>read-only]
-    R -->|must-fix list| W
-    R -->|APPROVED| PR[Branch + PR on GitHub]
-    PR --> M([You review and merge])
-    M -->|next task| C
-    You -.->|/devcrew:consult| K[Consultant<br/>read-only, checks facts]
-    K -.->|numbered advice| You
-```
+</div>
 
-## What makes it different
+<p align="center"><em>A four-agent crew for your code heists.</em></p>
 
-- **Tests are enforced, not requested.** When the writer finishes, a hook runs your checks. If they fail, the writer is sent back with the failing output, up to three times by default. Instructions alone can't skip this.
-- **The reviewer has no stake in the code.** It has no edit tools, a hook stops it from changing the branch or deleting files, it runs on Opus at high effort, and only sees the task and the diff, not the writer's opinion of its own work. Every finding must cite a file and line and carry a category: `bug`, `security`, `acceptance`, `slop`, `tests`, `scope`, `deps` or `consistency`.
-- **Guardrails are hooks too, and they fail closed.** Agents can't push to `main`, force-push, merge PRs, read `.env` files, or change devcrew's own settings. If Python is missing, the guard blocks the action instead of silently skipping its check.
-- **A second opinion that works for you.** `/devcrew:consult` hands the coordinator's latest reply to a separate consultant that can't see the conversation, so it gets the coordinator's exact words and not its summary. It reads the repo and your goals, checks claims on the web, and returns numbered recommendations. You approve them by number, and the coordinator applies only those. `/devcrew:brief` has it draft or update your project brief.
-- **It measures itself.** Every writer, reviewer and consultant run is logged. `/devcrew:stats` reports review rounds, the first-pass approval rate, findings by category, how often the gate caught failing code, lines changed, and tokens per agent.
-- **It keeps a journal for you.** `.devcrew/journal.md` fills in by itself: every review with its full must-fix list, every time the test gate sent the writer back (with the failing output), and every PR as it's opened, flagged if it was opened without an approved review. Add your own notes with `/devcrew:note`. It's the record you'll want when writing up the project.
-- **It stays out of your other repos.** Every hook is a no-op in a repository without a `.devcrew/` folder.
+<div align="center">
+
+[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprakhyat-w%2Fdevcrew%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version&color=111827)](CHANGELOG.md)
+[![CI](https://github.com/prakhyat-w/devcrew/actions/workflows/ci.yml/badge.svg)](https://github.com/prakhyat-w/devcrew/actions/workflows/ci.yml)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757)](https://code.claude.com/docs/en/plugins/overview)
+[![License: MIT](https://img.shields.io/badge/license-MIT-111827)](LICENSE)
+
+</div>
+
+devcrew is a [Claude Code](https://code.claude.com) plugin that turns your brief into reviewed pull requests. The **Planner** cases the job, the **Hands** do the work, the **Inspector** checks every change before it leaves the building, and the **Fixer** gives you a second opinion when you want one. You're the Boss: nothing reaches `main` unless you merge it.
+
+![Green tests didn't mean done: 8 of 8 first drafts passed every test, 8 of 8 were still sent back by the Inspector, 38 must-fix findings, 11 of them bugs](assets/stats.png)
+
+## The crew
+
+![The Planner (devcrew:coordinator), the Hands (devcrew:code-writer), the Inspector (devcrew:code-reviewer), the Fixer (devcrew:consultant), and you, the Boss](assets/crew.png)
+
+The Inspector is the one that matters. It runs on Opus at high effort, can't edit anything, and only sees the task and the diff, never the writer's opinion of its own work. Every finding has to name a file and a line, and a category: `bug`, `security`, `acceptance`, `tests`, `slop`, `scope`, `deps` or `consistency`.
+
+## How the job goes
+
+![You write the brief, the Planner plans the task, the Hands write the change, the test gate must pass, the Inspector reviews, and a pull request goes to you to merge. Failing tests and CHANGES REQUIRED both send the work back to the Hands.](assets/job.png)
+
+- **The tests are enforced, not requested.** When the Hands finish, a hook runs your checks. If they fail, the work goes straight back with the failing output, up to 3 times. An instruction can't skip it.
+- **The Inspector sends back what tests miss.** Its must-fix list goes to the Hands, for up to 4 fix rounds before you're asked to decide.
+- **Every pull request ends with you.** The crew opens it. Only you merge it.
+
+## Caught in the wild
+
+![Three findings that passed their tests: an environment variable that could make the scanner trust an attacker's CA, a ///evil.com redirect treated as staying on the same site, and tests that could never fail](assets/caught.png)
+
+These come from the journal of a real project: a security scanner built with devcrew, with Sonnet writing and Opus reviewing. In 8 tasks, every first draft passed its tests, and the Inspector sent back all 8 with 38 must-fix findings. Not all of them were bugs: 14 were about not doing everything the task asked, 10 were weak or missing tests, and 11 were bugs.
+
+## House rules
+
+Nobody touches `main`. The first five are enforced by hooks, not by asking nicely:
+
+- No pushing to `main`, `master` or your default branch, and no force-pushing.
+- No merging pull requests, with `gh pr merge` or GitHub's API.
+- No reading, staging or overwriting `.env` files.
+- No changing devcrew's own settings in `.devcrew/config.json`.
+- The Inspector can't change the branch. The Fixer can only read, apart from writing your brief.
+- Every pull request needs an approved review of its latest change. That one is in the Planner's orders, and a hook flags any pull request opened without it, in the journal and in `/devcrew:stats`.
+
+If Python is missing, the guard blocks the action rather than skipping its check. It's a guardrail, not a sandbox: it stops the direct ways an agent could break these rules, which is what goes wrong in practice, but not an agent that writes and runs a script to get around it. Every hook does nothing in a repository without a `.devcrew/` folder.
 
 ## Install
-
-From your terminal:
 
 ```bash
 claude plugin marketplace add prakhyat-w/devcrew
 claude plugin install devcrew@devcrew
 ```
 
-Or inside a Claude Code session:
+Or inside a session: `/plugin install devcrew --marketplace prakhyat-w/devcrew`. In the VS Code extension, type `/plugins`, add the `prakhyat-w/devcrew` marketplace and install **devcrew**.
 
-```text
-/plugin install devcrew --marketplace prakhyat-w/devcrew
-```
+devcrew works in Claude Code only: the terminal, the IDE extensions and the desktop app's Code tab. claude.ai chat doesn't run a plugin's agents or hooks, so installing it there does nothing useful.
 
-In the VS Code extension, type `/plugins` in the chat panel, add the `prakhyat-w/devcrew` marketplace, and install **devcrew**.
+**Requirements:** Claude Code 2.1.328 or later on a paid Claude plan, `git`, the [GitHub CLI](https://cli.github.com) signed in with `gh auth login`, Python 3.10+ and `sh`. On Windows, use WSL or Git Bash (it comes with Git for Windows). devcrew finds Python as `python3`, `python` or `py -3`; set `DEVCREW_PYTHON` to its full path if it's somewhere else. On Windows without Git Bash, Claude Code can't run devcrew's hooks, and because the guard fails closed it then blocks tool calls in every project, so install Git for Windows first.
 
-**Requirements:** Claude Code 2.1.328 or later (CLI or VS Code extension) on a paid Claude plan, `git`, the [GitHub CLI](https://cli.github.com) signed in with `gh auth login`, Python 3.10+, and `sh`. On Windows, use WSL, or Git Bash (it comes with Git for Windows). devcrew finds Python as `python3`, `python` or `py -3`; set `DEVCREW_PYTHON` to its full path if it's somewhere else. On Windows without Git Bash, Claude Code can't run devcrew's hooks, and because the guard fails closed it then blocks tool calls in every project, so install Git for Windows first.
+## Pull your first job
 
-## Quick start
-
-1. **Set up the repo.** In a session opened in your repository, run:
-   ```text
-   /devcrew:init
-   ```
-   This creates `.devcrew/check.sh` (the quality gate), `.devcrew/config.json` (settings), a `CLAUDE.md` template, `docs/OWNER.md` (your goals, for the consultant), and `.gitignore` entries. It also sets `"agent": "devcrew:coordinator"` in `.claude/settings.json`, so new sessions start as the coordinator.
-2. **Fill in `docs/OWNER.md`**, then **commit to `main` yourself.** The agents can't push there:
+1. **Case the joint.** In a session opened in your repository, run `/devcrew:init`. It creates `.devcrew/check.sh` (the test gate), `.devcrew/config.json` (settings), a `CLAUDE.md` template, `docs/OWNER.md` (your goals, for the Fixer) and `.gitignore` entries, and sets `"agent": "devcrew:coordinator"` in `.claude/settings.json` so new sessions start with the Planner.
+2. **Fill in `docs/OWNER.md`, then commit to `main` yourself.** The crew can't push there:
    ```bash
-   git add . && git commit -m "Set up devcrew" && git push
+   git add . && git commit -m "chore: set up devcrew" && git push
    ```
-3. **Open a new session and give it a brief:**
+3. **Give the Planner the job.** Open a new session:
    > Build a REST API for tracking book loans with FastAPI and SQLite. Task 1: set up the project and make .devcrew/check.sh run pytest and ruff. Write docs/PLAN.md, then stop so I can review it.
-4. **Approve the plan.** The coordinator then works through the tasks. After each PR it posts a short status report:
+4. **Approve the plan.** The crew works through the tasks and reports after each pull request:
    ```text
    Done:     #2 Loan endpoints — https://github.com/you/app/pull/3 (review rounds: 2)
    Next:     #3 Overdue notifications
    ```
-5. **Review and merge each PR**, then tell it `merged, continue`. Not sure about a decision it made? Run `/devcrew:consult`.
+5. **Review and merge each pull request**, then say `merged, continue`. Not sure about a call it made? Ask the Fixer.
 
-## What's in the plugin
+## Commands
 
-| Component | What it does |
+| Command | What it does |
 |---|---|
-| `agents/coordinator.md` (Opus) | Plans, creates branches, delegates, gates, opens PRs, reports. Never writes application code. |
-| `agents/code-writer.md` (Sonnet) | Implements one task with the smallest change that meets the acceptance check, plus tests. Never commits. |
-| `agents/code-reviewer.md` (Opus, high effort) | Reviews the diff against the default branch and runs the checks, without editing anything. Returns `APPROVED` or a tagged must-fix list. |
-| `agents/consultant.md` (Opus, high effort) | Your second opinion. Reads only inside the project, writes only the brief, can search the web, never talks to the coordinator. Only you start it. |
-| `hooks/` + `scripts/guard.py` | Blocks force-pushes, pushes to protected branches, merging PRs (with `gh pr merge` or the API), reading `.env` files and edits to `.devcrew/config.json`, and keeps the consultant read-only. Also checks commands inside `bash -c`, `eval` and `$(...)`. |
-| `hooks/` + `scripts/subagent_stop.py` | Runs the quality gate when the writer finishes, and logs every writer and reviewer run. |
-| `hooks/` + `scripts/session_usage.py` | Logs the coordinator's token usage. |
-| `hooks/` + `scripts/capture_message.py` | Saves the coordinator's last three replies for the consultant. |
-| `hooks/` + `scripts/pr_log.py` | Adds each PR the coordinator opens to the journal, and flags one opened without an approved review. |
 | `/devcrew:init` | Sets up a repository. Safe to run again. |
+| `/devcrew:consult [question]` | The Fixer's second opinion on the Planner's latest reply, or on whatever you ask. |
+| `/devcrew:brief [idea or change]` | Has the Fixer draft `docs/BRIEF.md`, or update the brief you have. |
 | `/devcrew:stats` | Turns the run log into a report. `--out docs/devcrew-stats.md` saves it. |
 | `/devcrew:note <text>` | Adds your own note to the journal, word for word. |
-| `/devcrew:consult [question]` | A second opinion on the coordinator's latest reply, or on whatever you ask. |
-| `/devcrew:brief [idea or change]` | Drafts `docs/BRIEF.md` for a new project, or updates the brief of an existing one. |
-| `scripts/run.sh` | Finds Python for every hook and skill, on Linux, macOS and Windows. |
 
-## The quality gate
-
-`.devcrew/check.sh` is a plain shell script. A non-zero exit fails the gate:
-
-```sh
-#!/usr/bin/env sh
-set -e
-pytest -q
-ruff check .
-mypy src
-```
-
-The coordinator's first task in a new repo fills this in. Until then the gate passes with a reminder.
-
-## Second opinions
+## A second opinion from the Fixer
 
 ```text
 /devcrew:consult
 /devcrew:consult Is a background job queue overkill for task 4, or do we need it now?
 ```
 
-The consultant starts with no memory, so `/devcrew:init` creates `docs/OWNER.md` for your goals, constraints, settled decisions and risk tolerance. Its advice is only as specific as that file.
-
-It gets the coordinator's last three replies (a hook saves them), the repo's state and open PRs, and reads the brief, plan, journal and code itself. It's told to look for what's wrong first, to check facts against primary sources, and to say when it couldn't verify something. It can be wrong too, which is why nothing it says is applied until you approve it:
+The Fixer can't see your conversation, so it gets the Planner's exact words rather than a summary: the last three replies, the repository's state and open pull requests. It reads your brief, plan, journal and code itself, checks facts against primary sources, and says what it couldn't verify. Its advice comes as numbered recommendations, and nothing is applied until you approve it:
 
 ```text
 Consultant review:
@@ -121,90 +110,89 @@ R2. ...
 Which should I apply: all, R1 R2, or none?
 ```
 
-Answer `R1`, and the coordinator applies R1 only and records `owner approved R1; declined R2` in `docs/PLAN.md`. Every consultant run is also in the journal.
+Answer `R1`, and the Planner applies R1 only and records `owner approved R1; declined R2` in `docs/PLAN.md`. The Fixer also gets its own previous review, so you can follow up: `/devcrew:consult About R3 from your last review: what if I keep the branch?`
 
-`/devcrew:brief` works the same way but writes the brief, the one file the consultant may change. It researches the space, current library versions and licenses, and puts what it needs from you under "Open questions for the owner" at the top. Commit the brief before running it again, so you can review its changes as a diff.
+It starts with no memory of your project, so `docs/OWNER.md` holds your goals, constraints, settled decisions and risk tolerance. Its advice is only as specific as that file.
 
-## Settings
+## The journal and the stats
 
-`.devcrew/config.json` holds devcrew's settings. Only you edit it: a hook blocks agents from changing it.
-
-| Setting | Default | What it does |
-|---|---|---|
-| `max_fix_rounds` | `2` | Review-and-fix rounds per task before the coordinator stops and reports a blocker (0 to 5). |
-| `gate_max_attempts` | `3` | Times the quality gate runs before the writer is let go with failing checks (1 to 5). |
-| `gate_timeout_seconds` | `540` | How long `.devcrew/check.sh` may run (30 to 570). |
-| `protected_branches` | `[]` | Branches agents can't push to, besides `main`, `master` and the repo's default branch. |
-| `allow_force_with_lease` | `false` | Lets agents run `git push --force-with-lease` on feature branches, for example after a rebase. `--force` stays blocked. |
-
-Without the file, the defaults apply. A value out of range or an unknown key falls back to the default, with a warning in `/devcrew:init` and `/devcrew:consult`.
-
-## Stats
-
-The log lives in `.devcrew/runs.jsonl`, one JSON object per agent run, and is ignored by git. `/devcrew:stats` reports:
-
-- tasks reviewed and approved, and the share approved on the first review
-- review rounds per task
-- reviewer findings by category
-- how many times the gate sent the writer back, and on how many tasks
-- lines added and removed
-- input, cached and output tokens for the coordinator, writer and reviewer
-
-Token counts are read from Claude Code's session transcripts. Treat them as close estimates, not billing data.
-
-## The journal
-
-`.devcrew/journal.md` is plain Markdown, newest entries at the bottom, and ignored by git. A typical stretch looks like:
+`.devcrew/journal.md` fills in by itself: every review with its full must-fix list, every time the test gate sent the work back (with the failing output), and every pull request as it's opened. Add your own notes with `/devcrew:note`. It's the record you'll want when you write the project up.
 
 ```markdown
-### 2026-12-19 14:03 · `feat/2-settings` · Writer finished: checks passed (4 files, +180 / -2)
 ### 2026-12-19 14:06 · `feat/2-settings` · Review: CHANGES REQUIRED
 
 1. [security] src/app/settings.py:41 — logs the full DATABASE_URL, password included — log the host only
 ### 2026-12-19 14:15 · `feat/2-settings` · Review: APPROVED
-### 2026-12-19 14:16 · `feat/2-settings` · PR opened: feat: settings and structured logging — https://github.com/you/app/pull/2
 ```
 
-(That excerpt shows the format; your entries come from your own runs.)
+`/devcrew:stats` reports review rounds, the first-pass approval rate, findings by category, how often the gate caught failing code, lines changed and tokens per agent. These are the real project's:
 
-## What devcrew runs and stores
+```text
+Tasks: 27 (8 reviewed, 8 approved)
+Reviews not recorded: 19 tasks had a review whose verdict devcrew couldn't read,
+  so they're left out of the approval and review-round figures
+Approved on the first review: 0 of 8 (0%)
+Review rounds per reviewed task: 3.0
+Must-fix findings from the reviewer: 38
+```
 
-devcrew runs on your machine. Its hooks only act in repositories that contain a `.devcrew/` folder; everywhere else they exit immediately.
+The 19 unrecorded tasks come from an earlier version that couldn't always read the Inspector's verdict. That's fixed, and the stats keep those tasks out of the figures rather than counting them as failures.
 
-- **Before every Bash, Read, Grep, Glob, Write, Edit and WebFetch tool call:** `scripts/guard.py` checks the command, file path or URL and blocks force-pushes, pushes to protected branches, merging PRs (with gh or GitHub's API), reading `.env` files, overwriting or staging one, a recursive `grep` that would print one, and changing `.devcrew/config.json` or deleting `.devcrew/`. It checks commands inside `bash -c`, `eval`, `$(...)`, `find -exec`, wrappers like `sudo` and `xargs`, and heredocs fed to a shell, and ignores text that doesn't run, such as comments, commit messages and PR bodies. For the consultant it blocks every write except the brief, every command outside a short read-only list, shell variables, reads outside the project, and fetching URLs with a query string or a long path. For the reviewer it blocks git commands that change the branch, and deleting, moving or editing files in the project.
-- **After every Bash tool call:** `scripts/pr_log.py` checks whether it was `gh pr create`, and if so adds the PR's title and link to the journal. If the branch's last review wasn't `APPROVED`, or the writer changed the code after it, the entry says so, and `/devcrew:stats` lists the PR.
-- **When code-writer finishes:** `scripts/subagent_stop.py` runs your project's `.devcrew/check.sh`, a script you write and control, and records the result.
-- **When code-reviewer finishes:** the same script records the verdict, the finding categories, and the text of the must-fix findings.
-- **When the consultant finishes:** the same script records its verdict and adds its recommendations to the journal.
-- **At the end of each turn:** `scripts/session_usage.py` reads Claude Code's local transcript file to count tokens, and `scripts/capture_message.py` saves the coordinator's reply to `.devcrew/state/messages.json` (the last three).
-- **When you run `/devcrew:consult` or `/devcrew:brief`:** `scripts/consult_context.py` reads those saved replies, `git status` and `git log`, and lists open PRs with `gh pr list`.
-- **What it writes:** `.devcrew/runs.jsonl` (token counts, models, branch names, verdicts, diff sizes), `.devcrew/journal.md` (the entries above, including the reviewer's findings and the tail of failing check output), and `.devcrew/state/`. `/devcrew:init` also creates `.devcrew/check.sh`, `.devcrew/config.json`, `CLAUDE.md` and `docs/OWNER.md`, sets `"agent"` in `.claude/settings.json`, and adds lines to `.gitignore`.
-- **Network:** the scripts make no requests of their own apart from `gh pr list`. The manifest declares the hosts this reaches, `github.com` and `api.github.com`, so `claude plugin validate` lists them. The agents push branches and open PRs with your own `git` and `gh` credentials, and the consultant uses Claude Code's web search and fetch tools to check facts.
+## Settings
 
-devcrew is built for Claude Code. In claude.ai chat, agents and hooks don't load.
+`.devcrew/config.json` holds devcrew's settings. Only you edit it: a hook blocks the crew from changing it.
 
-## Customize
+| Setting | Default | What it does |
+|---|---|---|
+| `max_fix_rounds` | `4` | Review-and-fix rounds per task before the Planner stops and asks you (0 to 5). |
+| `gate_max_attempts` | `3` | Times the test gate runs before the Hands are let go with failing checks (1 to 5). |
+| `gate_timeout_seconds` | `540` | How long `.devcrew/check.sh` may run (30 to 570). |
+| `protected_branches` | `[]` | Branches the crew can't push to, besides `main`, `master` and the default branch. |
+| `allow_force_with_lease` | `false` | Lets the crew run `git push --force-with-lease` on feature branches, for example after a rebase. `--force` stays blocked. |
 
-- **Settings:** see [Settings](#settings).
-- **Models and effort:** edit `model` and `effort` in the frontmatter of `agents/*.md`.
-- **Use the coordinator only some of the time:** remove `"agent"` from `.claude/settings.json` and mention `@agent-devcrew:coordinator` when you want it.
+Without the file, the defaults apply. A value out of range or an unknown key falls back to the default, with a warning in `/devcrew:init` and `/devcrew:consult`. The test gate is `.devcrew/check.sh`, a plain shell script you control; a non-zero exit fails it. The Planner's first task in a new repository fills it in.
+
+## FAQ
+
+**Does the Inspector ever approve on the first try?** When the first draft is right, yes, and it gets out of the way. On the real project above: 0 of 8.
+
+**Doesn't a second Opus run cost more?** Yes. Every review is another run, and every fix round is two more. On that project the Planner used the most tokens, because a long session re-reads its whole history on every turn. Starting a new session for each milestone keeps that down.
+
+**Can the crew push to `main` if I tell it to?** No. The hook doesn't take orders. Push to `main` yourself.
+
+**Is an approved pull request safe to merge without looking?** No. The Inspector reads the code and runs your checks, so it's only as good as your tests and your brief. Read the pull request, then merge.
 
 ## Limitations
 
-- An approved PR is not a guarantee. The reviewer reads code and runs your checks, so its review is only as good as your tests. Read the PRs before you merge them.
-- Subagents are used instead of Claude Code's experimental agent teams, because they cost fewer tokens and the work is sequential anyway.
-- The writer and reviewer share one working tree, so tasks run one at a time.
-- The guard is a guardrail, not a sandbox. It stops the direct ways an agent could push, merge, read secrets or change devcrew's settings, which is what goes wrong in practice; it can't stop an agent that writes and runs a script to get around it. Where your GitHub plan allows it, branch protection on `main` is the backstop.
-- The consultant can still search the web and fetch short URLs, so a prompt injection in something it reads (a PR title from a stranger, a web page) could in theory leak a little through a URL. Its context marks that material as data, and the guard keeps its file access inside the project and away from `.env` files. Keep this in mind on public repos.
-- The consultant reads the files in your current checkout. For a PR on another branch it reads the diff with `gh pr diff`.
+- The Hands and the Inspector share one working tree, so tasks run one at a time.
+- The crew uses subagents rather than Claude Code's experimental agent teams, because they cost fewer tokens and the work is sequential anyway.
+- The Fixer can search the web and fetch short URLs, so a prompt injection in something it reads, such as a stranger's PR title or a web page, could in theory leak a little through a URL. Its context marks that material as data, and the guard keeps its file access inside the project and away from `.env` files. Keep this in mind on public repositories.
+- The Fixer reads the files in your current checkout. For a pull request on another branch it reads the diff with `gh pr diff`.
+
+## What devcrew runs and stores
+
+devcrew runs on your machine, and its hooks only act in repositories with a `.devcrew/` folder.
+
+- **Before every Bash, Read, Grep, Glob, Write, Edit and WebFetch tool call:** `scripts/guard.py` checks the command, path or URL against the house rules above. It also checks commands inside `bash -c`, `eval`, `$(...)`, `find -exec`, wrappers like `sudo` and `xargs`, and heredocs fed to a shell, and ignores text that doesn't run, such as comments, commit messages and PR bodies.
+- **After every Bash tool call:** `scripts/pr_log.py` notes each `gh pr create` in the journal, and flags a pull request opened without an approved review.
+- **When the Hands finish:** `scripts/subagent_stop.py` runs your `.devcrew/check.sh` and records the result.
+- **When the Inspector or the Fixer finishes:** the same script records the verdict and findings. For the Fixer it also keeps its whole last reply in `.devcrew/state/`, for the next `/devcrew:consult`.
+- **At the end of each turn:** `scripts/session_usage.py` reads Claude Code's local transcript to count tokens, and `scripts/capture_message.py` saves the Planner's last three replies to `.devcrew/state/`.
+- **When you run `/devcrew:consult` or `/devcrew:brief`:** `scripts/consult_context.py` reads those saved replies, `git status` and `git log`, and lists open pull requests with `gh pr list`.
+- **What it writes:** `.devcrew/runs.jsonl` (token counts, models, branch names, verdicts, diff sizes), `.devcrew/journal.md`, and `.devcrew/state/`. `/devcrew:init` also creates `.devcrew/check.sh`, `.devcrew/config.json`, `CLAUDE.md` and `docs/OWNER.md`, sets `"agent"` in `.claude/settings.json`, and adds lines to `.gitignore`.
+- **Network:** the scripts make no requests of their own apart from `gh pr list`. The manifest declares the hosts this reaches, `github.com` and `api.github.com`. The crew pushes branches and opens pull requests with your own `git` and `gh` credentials, and the Fixer uses Claude Code's web search and fetch tools to check facts.
+
+Every agent, hook and script is described in [How devcrew works](docs/HOW-IT-WORKS.md).
 
 ## Development
 
 ```bash
-python3 -m pytest -q                  # hook script tests
-claude plugin validate --strict .     # manifest and frontmatter checks
-claude --plugin-dir .                 # try the plugin from this checkout
+python3 -m pytest -q                                   # hook script tests
+claude plugin validate . --profile directory --strict  # the plugin directory's checks
+claude --plugin-dir .                                  # try the plugin from this checkout
 ```
+
+The graphics in `assets/` come from the SVG files in `assets/src/`.
 
 ## License
 

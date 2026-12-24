@@ -16,6 +16,8 @@ $ARGUMENTS
 
 If the question above is empty, review the coordinator's latest reply below: its decisions, its claims and its proposed next steps.
 
+If the question is about your previous review (for example "about R3, what if…"), that review is in the context below under "Your previous review". Number your new recommendations from R1 again, and call the earlier ones "previous R3", so the owner's approvals can't be confused between rounds.
+
 !`sh "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" consult_context.py .`
 
 ## Your task

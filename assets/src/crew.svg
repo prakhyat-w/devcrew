@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="620" viewBox="0 0 1600 620"><rect width="1600" height="620" rx="36" fill="#121722"/><text x="64" y="104" font-family="Inter" font-size="40" font-weight="700" fill="#E8EDF5" text-anchor="start" letter-spacing="0">Four agents and one boss.</text><rect x="64.0" y="164" width="275.2" height="420" rx="24" fill="#1B2231" stroke="#2C3547" stroke-width="2"/><rect x="64.0" y="164" width="275.2" height="214" rx="24" fill="#202A3C"/><rect x="64.0" y="354" width="275.2" height="24" fill="#202A3C"/><g><g transform="translate(201.6 368) scale(0.62) rotate(0 0 -120)">
+<ellipse cx="0" cy="4" rx="64" ry="12" fill="#000" opacity=".35"/>
+<rect x="-36" y="-58" width="20" height="50" rx="9" fill="#2B3242"/>
+<ellipse cx="-26" cy="-6" rx="19" ry="10" fill="#1E2430"/>
+<rect x="16" y="-58" width="20" height="50" rx="9" fill="#2B3242"/>
+<ellipse cx="26" cy="-6" rx="19" ry="10" fill="#1E2430"/>
+<path d="M-56 -128 Q-84 -113.0 -80 -78" stroke="#B95A35" stroke-width="13" fill="none" stroke-linecap="round"/>
+<circle cx="-80" cy="-78" r="11" fill="#E0794F"/>
+<path d="M56 -128 Q84 -113.0 80 -78" stroke="#B95A35" stroke-width="13" fill="none" stroke-linecap="round"/>
+<circle cx="80" cy="-78" r="11" fill="#E0794F"/>
+<rect x="-60" y="-168" width="120" height="114" rx="26" fill="#E0794F"/>
+<rect x="-38" y="-150" width="76" height="72" rx="14" fill="#1B2130"/>
+<rect x="-38" y="-150" width="76" height="72" rx="14" fill="none" stroke="#B95A35" stroke-width="4"/>
+<rect x="-22" y="-138" width="44" height="50" rx="5" fill="#EAF6FF" opacity=".95"/><path d="M-13 -124 H13 M-13 -112 H13 M-13 -100 H4" stroke="#E0794F" stroke-width="5" stroke-linecap="round"/>
+<circle cx="-46" cy="-66" r="4" fill="#B95A35"/>
+<circle cx="46" cy="-66" r="4" fill="#B95A35"/>
+<rect x="-14" y="-182" width="28" height="18" rx="6" fill="#2B3242"/>
+<rect x="-52" y="-262" width="104" height="84" rx="26" fill="#EE9065"/>
+<rect x="-63" y="-236" width="14" height="30" rx="6" fill="#B95A35"/>
+<rect x="49" y="-236" width="14" height="30" rx="6" fill="#B95A35"/>
+<circle cx="-22" cy="-226" r="17" fill="#1B2130"/>
+<circle cx="-22" cy="-226" r="17" fill="none" stroke="#C9D2DF" stroke-width="3.5"/>
+<circle cx="-22" cy="-226" r="10" fill="#7FE7FF"/>
+<circle cx="-22" cy="-226" r="5" fill="#E9FCFF"/>
+<circle cx="-27" cy="-232" r="3" fill="#FFFFFF"/>
+<circle cx="22" cy="-226" r="17" fill="#1B2130"/>
+<circle cx="22" cy="-226" r="17" fill="none" stroke="#C9D2DF" stroke-width="3.5"/>
+<circle cx="22" cy="-226" r="10" fill="#7FE7FF"/>
+<circle cx="22" cy="-226" r="5" fill="#E9FCFF"/>
+<circle cx="17" cy="-232" r="3" fill="#FFFFFF"/>
+<rect x="-14" y="-200" width="28" height="8" rx="4" fill="#B95A35"/>
+<rect x="-7" y="-199" width="2" height="6" fill="#EE9065"/>
+<rect x="-1" y="-199" width="2" height="6" fill="#EE9065"/>
+<rect x="5" y="-199" width="2" height="6" fill="#EE9065"/>
+<path d="M0 -262 V-292" stroke="#2B3242" stroke-width="6" stroke-linecap="round"/>
+<circle cx="0" cy="-298" r="10" fill="#E0794F"/>
+</g></g><text x="90.0" y="418" font-family="Inter" font-size="28" font-weight="700" fill="#E0794F" text-anchor="start" letter-spacing="0">The Planner</text><text x="90.0" y="448" font-family="DejaVu Sans Mono" font-size="17" font-weight="500" fill="#9AA6BA" text-anchor="start" letter-spacing="0">devcrew:coordinator</text><text x="90.0" y="488.0" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">Cases the job, writes</text><text x="90.0" y="514.98" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">the plan, hands out</text><text x="90.0" y="541.96" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">tasks. Never touches</text><text x="90.0" y="568.94" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">the code.</text><rect x="363.2" y="164" width="275.2" height="420" rx="24" fill="#1B2231" stroke="#2C3547" stroke-width="2"/><rect x="363.2" y="164" width="275.2" height="214" rx="24" fill="#202A3C"/><rect x="363.2" y="354" width="275.2" height="24" fill="#202A3C"/><g><g transform="translate(500.79999999999995 368) scale(0.62) rotate(0 0 -120)">
+<ellipse cx="0" cy="4" rx="64" ry="12" fill="#000" opacity=".35"/>
+<rect x="-36" y="-58" width="20" height="50" rx="9" fill="#2B3242"/>
+<ellipse cx="-26" cy="-6" rx="19" ry="10" fill="#1E2430"/>
+<rect x="16" y="-58" width="20" height="50" rx="9" fill="#2B3242"/>
+<ellipse cx="26" cy="-6" rx="19" ry="10" fill="#1E2430"/>
+<path d="M-56 -128 Q-84 -113.0 -80 -78" stroke="#3369BE" stroke-width="13" fill="none" stroke-linecap="round"/>
+<circle cx="-80" cy="-78" r="11" fill="#4F8FEA"/>
+<path d="M56 -128 Q84 -113.0 80 -78" stroke="#3369BE" stroke-width="13" fill="none" stroke-linecap="round"/>
+<circle cx="80" cy="-78" r="11" fill="#4F8FEA"/>
+<rect x="-60" y="-168" width="120" height="114" rx="26" fill="#4F8FEA"/>
+<rect x="-38" y="-150" width="76" height="72" rx="14" fill="#1B2130"/>
+<rect x="-38" y="-150" width="76" height="72" rx="14" fill="none" stroke="#3369BE" stroke-width="4"/>
+<path d="M-12 -128 L-24 -113 L-12 -98 M12 -128 L24 -113 L12 -98 M5 -132 L-5 -94" stroke="#EAF6FF" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="-46" cy="-66" r="4" fill="#3369BE"/>
+<circle cx="46" cy="-66" r="4" fill="#3369BE"/>
+<rect x="-14" y="-182" width="28" height="18" rx="6" fill="#2B3242"/>
+<rect x="-52" y="-262" width="104" height="84" rx="26" fill="#6AA6F5"/>
+<rect x="-63" y="-236" width="14" height="30" rx="6" fill="#3369BE"/>
+<rect x="49" y="-236" width="14" height="30" rx="6" fill="#3369BE"/>
+<circle cx="-22" cy="-226" r="17" fill="#1B2130"/>
+<circle cx="-22" cy="-226" r="17" fill="none" stroke="#C9D2DF" stroke-width="3.5"/>
+<circle cx="-22" cy="-226" r="10" fill="#7FE7FF"/>
+<circle cx="-22" cy="-226" r="5" fill="#E9FCFF"/>
+<circle cx="-27" cy="-232" r="3" fill="#FFFFFF"/>
+<circle cx="22" cy="-226" r="17" fill="#1B2130"/>
+<circle cx="22" cy="-226" r="17" fill="none" stroke="#C9D2DF" stroke-width="3.5"/>
+<circle cx="22" cy="-226" r="10" fill="#7FE7FF"/>
+<circle cx="22" cy="-226" r="5" fill="#E9FCFF"/>
+<circle cx="17" cy="-232" r="3" fill="#FFFFFF"/>
+<rect x="-14" y="-200" width="28" height="8" rx="4" fill="#3369BE"/>
+<rect x="-7" y="-199" width="2" height="6" fill="#6AA6F5"/>
+<rect x="-1" y="-199" width="2" height="6" fill="#6AA6F5"/>
+<rect x="5" y="-199" width="2" height="6" fill="#6AA6F5"/>
+<path d="M0 -262 V-292" stroke="#2B3242" stroke-width="6" stroke-linecap="round"/>
+<circle cx="0" cy="-298" r="10" fill="#4F8FEA"/>
+</g></g><text x="389.2" y="418" font-family="Inter" font-size="28" font-weight="700" fill="#4F8FEA" text-anchor="start" letter-spacing="0">The Hands</text><text x="389.2" y="448" font-family="DejaVu Sans Mono" font-size="17" font-weight="500" fill="#9AA6BA" text-anchor="start" letter-spacing="0">devcrew:code-writer</text><text x="389.2" y="488.0" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">Does the work, one</text><text x="389.2" y="514.98" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">task at a time. Can't</text><text x="389.2" y="541.96" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">finish while the</text><text x="389.2" y="568.94" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">tests fail.</text><rect x="662.4" y="164" width="275.2" height="420" rx="24" fill="#1B2231" stroke="#2C3547" stroke-width="2"/><rect x="662.4" y="164" width="275.2" height="214" rx="24" fill="#202A3C"/><rect x="662.4" y="354" width="275.2" height="24" fill="#202A3C"/><g><g transform="translate(800.0 368) scale(0.62) rotate(0 0 -120)">
+<ellipse cx="0" cy="4" rx="64" ry="12" fill="#000" opacity=".35"/>
+<rect x="-36" y="-58" width="20" height="50" rx="9" fill="#2B3242"/>
+<ellipse cx="-26" cy="-6" rx="19" ry="10" fill="#1E2430"/>
+<rect x="16" y="-58" width="20" height="50" rx="9" fill="#2B3242"/>
+<ellipse cx="26" cy="-6" rx="19" ry="10" fill="#1E2430"/>
+<path d="M-56 -128 Q-84 -113.0 -80 -78" stroke="#2A9B57" stroke-width="13" fill="none" stroke-linecap="round"/>
+<circle cx="-80" cy="-78" r="11" fill="#3FCB75"/>
+<path d="M56 -128 Q84 -113.0 80 -78" stroke="#2A9B57" stroke-width="13" fill="none" stroke-linecap="round"/>
+<circle cx="80" cy="-78" r="11" fill="#3FCB75"/>
+<rect x="-60" y="-168" width="120" height="114" rx="26" fill="#3FCB75"/>
+<rect x="-38" y="-150" width="76" height="72" rx="14" fill="#1B2130"/>
+<rect x="-38" y="-150" width="76" height="72" rx="14" fill="none" stroke="#2A9B57" stroke-width="4"/>
+<path d="M-20 -114 L-6 -100 L20 -128" stroke="#EAF6FF" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="-46" cy="-66" r="4" fill="#2A9B57"/>
+<circle cx="46" cy="-66" r="4" fill="#2A9B57"/>
+<rect x="-14" y="-182" width="28" height="18" rx="6" fill="#2B3242"/>
+<rect x="-52" y="-262" width="104" height="84" rx="26" fill="#5EDD8D"/>
+<rect x="-63" y="-236" width="14" height="30" rx="6" fill="#2A9B57"/>
+<rect x="49" y="-236" width="14" height="30" rx="6" fill="#2A9B57"/>
+<circle cx="-22" cy="-226" r="17" fill="#1B2130"/>
+<circle cx="-22" cy="-226" r="17" fill="none" stroke="#C9D2DF" stroke-width="3.5"/>
+<circle cx="-22" cy="-226" r="10" fill="#7FE7FF"/>
+<circle cx="-22" cy="-226" r="5" fill="#E9FCFF"/>
+<circle cx="-27" cy="-232" r="3" fill="#FFFFFF"/>
+<circle cx="22" cy="-226" r="17" fill="#1B2130"/>
+<circle cx="22" cy="-226" r="17" fill="none" stroke="#C9D2DF" stroke-width="3.5"/>
+<circle cx="22" cy="-226" r="10" fill="#7FE7FF"/>
+<circle cx="22" cy="-226" r="5" fill="#E9FCFF"/>
+<circle cx="17" cy="-232" r="3" fill="#FFFFFF"/>
+<rect x="-14" y="-200" width="28" height="8" rx="4" fill="#2A9B57"/>
+<rect x="-7" y="-199" width="2" height="6" fill="#5EDD8D"/>
+<rect x="-1" y="-199" width="2" height="6" fill="#5EDD8D"/>
+<rect x="5" y="-199" width="2" height="6" fill="#5EDD8D"/>
+<path d="M0 -262 V-292" stroke="#2B3242" stroke-width="6" stroke-linecap="round"/>
+<circle cx="0" cy="-298" r="10" fill="#3FCB75"/>
+</g></g><text x="688.4" y="418" font-family="Inter" font-size="28" font-weight="700" fill="#3FCB75" text-anchor="start" letter-spacing="0">The Inspector</text><text x="688.4" y="448" font-family="DejaVu Sans Mono" font-size="17" font-weight="500" fill="#9AA6BA" text-anchor="start" letter-spacing="0">devcrew:code-reviewer</text><text x="688.4" y="488.0" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">Never saw how the</text><text x="688.4" y="514.98" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">job was done. Trusts</text><text x="688.4" y="541.96" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">nothing. Read-only.</text><text x="688.4" y="568.94" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">“Tests passed? Cute.”</text><rect x="961.5999999999999" y="164" width="275.2" height="420" rx="24" fill="#1B2231" stroke="#2C3547" stroke-width="2"/><rect x="961.5999999999999" y="164" width="275.2" height="214" rx="24" fill="#202A3C"/><rect x="961.5999999999999" y="354" width="275.2" height="24" fill="#202A3C"/><g><g transform="translate(1099.1999999999998 368) scale(0.62) rotate(0 0 -120)">
+<ellipse cx="0" cy="4" rx="64" ry="12" fill="#000" opacity=".35"/>
+<rect x="-36" y="-58" width="20" height="50" rx="9" fill="#2B3242"/>
+<ellipse cx="-26" cy="-6" rx="19" ry="10" fill="#1E2430"/>
+<rect x="16" y="-58" width="20" height="50" rx="9" fill="#2B3242"/>
+<ellipse cx="26" cy="-6" rx="19" ry="10" fill="#1E2430"/>
+<path d="M-56 -128 Q-84 -113.0 -80 -78" stroke="#7457CC" stroke-width="13" fill="none" stroke-linecap="round"/>
+<circle cx="-80" cy="-78" r="11" fill="#9B7CF0"/>
+<path d="M56 -128 Q84 -113.0 80 -78" stroke="#7457CC" stroke-width="13" fill="none" stroke-linecap="round"/>
+<circle cx="80" cy="-78" r="11" fill="#9B7CF0"/>
+<rect x="-60" y="-168" width="120" height="114" rx="26" fill="#9B7CF0"/>
+<rect x="-38" y="-150" width="76" height="72" rx="14" fill="#1B2130"/>
+<rect x="-38" y="-150" width="76" height="72" rx="14" fill="none" stroke="#7457CC" stroke-width="4"/>
+<path d="M-11 -124 Q-11 -134 0 -134 Q12 -134 12 -123 Q12 -115 2 -111 V-106" stroke="#EAF6FF" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="2" cy="-94" r="4.5" fill="#EAF6FF"/>
+<circle cx="-46" cy="-66" r="4" fill="#7457CC"/>
+<circle cx="46" cy="-66" r="4" fill="#7457CC"/>
+<rect x="-14" y="-182" width="28" height="18" rx="6" fill="#2B3242"/>
+<rect x="-52" y="-262" width="104" height="84" rx="26" fill="#B19AF6"/>
+<rect x="-63" y="-236" width="14" height="30" rx="6" fill="#7457CC"/>
+<rect x="49" y="-236" width="14" height="30" rx="6" fill="#7457CC"/>
+<circle cx="-22" cy="-226" r="17" fill="#1B2130"/>
+<circle cx="-22" cy="-226" r="17" fill="none" stroke="#C9D2DF" stroke-width="3.5"/>
+<circle cx="-22" cy="-226" r="10" fill="#7FE7FF"/>
+<circle cx="-22" cy="-226" r="5" fill="#E9FCFF"/>
+<circle cx="-27" cy="-232" r="3" fill="#FFFFFF"/>
+<circle cx="22" cy="-226" r="17" fill="#1B2130"/>
+<circle cx="22" cy="-226" r="17" fill="none" stroke="#C9D2DF" stroke-width="3.5"/>
+<circle cx="22" cy="-226" r="10" fill="#7FE7FF"/>
+<circle cx="22" cy="-226" r="5" fill="#E9FCFF"/>
+<circle cx="17" cy="-232" r="3" fill="#FFFFFF"/>
+<rect x="-14" y="-200" width="28" height="8" rx="4" fill="#7457CC"/>
+<rect x="-7" y="-199" width="2" height="6" fill="#B19AF6"/>
+<rect x="-1" y="-199" width="2" height="6" fill="#B19AF6"/>
+<rect x="5" y="-199" width="2" height="6" fill="#B19AF6"/>
+<path d="M0 -262 V-292" stroke="#2B3242" stroke-width="6" stroke-linecap="round"/>
+<circle cx="0" cy="-298" r="10" fill="#9B7CF0"/>
+</g></g><text x="987.5999999999999" y="418" font-family="Inter" font-size="28" font-weight="700" fill="#9B7CF0" text-anchor="start" letter-spacing="0">The Fixer</text><text x="987.5999999999999" y="448" font-family="DejaVu Sans Mono" font-size="17" font-weight="500" fill="#9AA6BA" text-anchor="start" letter-spacing="0">devcrew:consultant</text><text x="987.5999999999999" y="488.0" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">Works for you, not</text><text x="987.5999999999999" y="514.98" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">the Planner. Advice</text><text x="987.5999999999999" y="541.96" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">you approve point</text><text x="987.5999999999999" y="568.94" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">by point.</text><rect x="1260.8" y="164" width="275.2" height="420" rx="24" fill="#1B2231" stroke="#2C3547" stroke-width="2"/><rect x="1260.8" y="164" width="275.2" height="214" rx="24" fill="#202A3C"/><rect x="1260.8" y="354" width="275.2" height="24" fill="#202A3C"/><g><g transform="translate(1398.3999999999999 368) scale(0.7)">
+<ellipse cx="0" cy="4" rx="54" ry="11" fill="#000" opacity=".4"/>
+<rect x="-28" y="-74" width="22" height="70" rx="8" fill="#28303F" stroke="#4A5670" stroke-width="2"/>
+<ellipse cx="-21" cy="-5" rx="17" ry="9" fill="#11151D"/>
+<rect x="6" y="-74" width="22" height="70" rx="8" fill="#28303F" stroke="#4A5670" stroke-width="2"/>
+<ellipse cx="21" cy="-5" rx="17" ry="9" fill="#11151D"/>
+<path d="M-44 -78 Q-46 -150 -30 -164 H30 Q46 -150 44 -78 Z" fill="#33415A" stroke="#6E80A0" stroke-width="3"/>
+<path d="M-12 -164 L0 -128 L12 -164 Z" fill="#1A1F2A"/>
+<path d="M0 -128 V-90" stroke="#26324A" stroke-width="3"/>
+<rect x="-46" y="-86" width="92" height="12" rx="5" fill="#3A4152"/>
+<rect x="-8" y="-88" width="16" height="16" rx="3" fill="#C9A227"/>
+<path d="M38 -150 Q70 -128 58 -100 Q50 -88 40 -96" stroke="#33415A" stroke-width="20" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="41" cy="-97" r="9" fill="#F1C8A0"/>
+<path d="M-38 -150 Q-58 -124 -56 -96" stroke="#33415A" stroke-width="20" fill="none" stroke-linecap="round"/>
+<rect x="-74" y="-104" width="16" height="44" rx="7" fill="#7FB3F0" transform="rotate(-18 -66 -82)"/>
+<path d="M-72 -96 H-58 M-72 -84 H-58" stroke="#3C6FB6" stroke-width="3" transform="rotate(-18 -66 -82)"/>
+<circle cx="-56" cy="-92" r="9" fill="#F1C8A0"/>
+<rect x="-11" y="-176" width="22" height="16" rx="5" fill="#D9A67C"/>
+<circle cx="0" cy="-214" r="46" fill="#F1C8A0"/>
+<circle cx="-46" cy="-212" r="9" fill="#D9A67C"/>
+<circle cx="46" cy="-212" r="9" fill="#D9A67C"/>
+<path d="M-47 -222 Q-50 -276 0 -278 Q50 -276 47 -222 Z" fill="#3B4456" stroke="#6E80A0" stroke-width="3"/>
+<rect x="-50" y="-234" width="100" height="18" rx="8" fill="#4A5468"/>
+<rect x="-50" y="-234" width="100" height="8" fill="#5A4632"/>
+<circle cx="-21" cy="-238" r="17" fill="#8C6A44"/>
+<circle cx="-21" cy="-238" r="12" fill="#5FD4E8"/>
+<circle cx="-25" cy="-242" r="4" fill="#FFFFFF" opacity=".8"/>
+<circle cx="21" cy="-238" r="17" fill="#8C6A44"/>
+<circle cx="21" cy="-238" r="12" fill="#5FD4E8"/>
+<circle cx="17" cy="-242" r="4" fill="#FFFFFF" opacity=".8"/>
+<path d="M-26 -208 Q-17 -214 -8 -209" stroke="#3A2A1E" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M8 -213 Q18 -222 28 -214" stroke="#3A2A1E" stroke-width="4" fill="none" stroke-linecap="round"/>
+<ellipse cx="-17" cy="-198" rx="4.5" ry="5.5" fill="#2A1F17"/>
+<ellipse cx="18" cy="-199" rx="4.5" ry="5.5" fill="#2A1F17"/>
+<path d="M-14 -180 Q2 -176 20 -188" stroke="#7A3E2E" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<circle cx="21" cy="-189" r="2.6" fill="#7A3E2E"/>
+</g></g><text x="1286.8" y="418" font-family="Inter" font-size="28" font-weight="700" fill="#E6C15A" text-anchor="start" letter-spacing="0">You, the Boss</text><text x="1286.8" y="448" font-family="DejaVu Sans Mono" font-size="17" font-weight="500" fill="#9AA6BA" text-anchor="start" letter-spacing="0">you</text><text x="1286.8" y="488.0" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">You hold the keys</text><text x="1286.8" y="514.98" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">to main. Nothing</text><text x="1286.8" y="541.96" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">merges and no plan</text><text x="1286.8" y="568.94" font-family="Inter" font-size="19" font-weight="400" fill="#E8EDF5" text-anchor="start" letter-spacing="0">changes without you.</text></svg>

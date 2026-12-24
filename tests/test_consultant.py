@@ -202,3 +202,45 @@ def test_every_hook_script_exists():
             for hook in group["hooks"]:
                 script = hook["command"].split()[-1]
                 assert (SCRIPTS / script).is_file(), script
+
+
+def consultant_stop(agent_id, message):
+    return {"hook_event_name": "SubagentStop", "agent_id": agent_id, "agent_type": CONSULTANT,
+            "last_assistant_message": message}
+
+
+def test_next_consult_sees_the_previous_review_in_full(repo):
+    long_reason = "R3. Keep the redirect check — " + "because of the WHATWG parser difference " * 30
+    run_hook("subagent_stop.py", consultant_stop("c1", REVIEW + long_reason + "\nTHE-END-MARKER\n"), repo)
+    saved = json.loads((repo / ".devcrew" / "state" / "consultant-last.json").read_text())
+    assert saved["verdict"] == "AGREE WITH CHANGES" and saved["branch"] == "main"
+    out = context(repo)
+    section = out.index("## Your previous review")
+    assert "verdict AGREE WITH CHANGES" in out[section:]
+    # The journal shortens recommendations; the context keeps the whole reply.
+    assert "THE-END-MARKER" in out[section:]
+    assert "THE-END-MARKER" not in (repo / ".devcrew" / "journal.md").read_text()
+    assert out.rfind("```text", 0, out.index("R1. Report truncation")) > section  # fenced as data
+
+
+def test_only_the_latest_consult_is_kept(repo):
+    run_hook("subagent_stop.py", consultant_stop("c1", REVIEW), repo)
+    run_hook("subagent_stop.py", consultant_stop("c2", "Verdict: AGREE\nSummary: second round\nRecommendations: none"), repo)
+    out = context(repo)
+    assert "second round" in out and "R2. Pin the CA bundle path" not in out
+
+
+def test_no_previous_review_section_without_one(repo):
+    assert "Your previous review" not in context(repo)
+    run_hook("subagent_stop.py", consultant_stop("c1", ""), repo)  # an empty reply saves nothing
+    assert "Your previous review" not in context(repo)
+    state = repo / ".devcrew" / "state"
+    state.mkdir(exist_ok=True)
+    (state / "consultant-last.json").write_text("not json")
+    assert "Your previous review" not in context(repo)
+
+
+def test_very_long_previous_review_is_cut(repo):
+    run_hook("subagent_stop.py", consultant_stop("c1", REVIEW + "x" * 20000), repo)
+    out = context(repo)
+    assert "…[cut]" in out[out.index("## Your previous review"):]
