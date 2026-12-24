@@ -2,6 +2,13 @@
 
 All notable changes to devcrew. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-24
+
+### Changed
+- The writer checks, before writing new code, whether the task needs it, whether the codebase, the standard library, the platform or an existing dependency already does it, and whether it can be smaller and still as clear. Reading the code first, validation, error handling, security, accessibility and tests are never cut.
+- The reviewer's `[slop]` category covers new code that something existing already does, and the finding names what to use. The reviewer doesn't ask for shorter code that's harder to read, or for validation, error handling, security or accessibility to be dropped.
+- The README graphics are redrawn as the crew's blueprint, with the Inspector's red pen marking it up. Same content and numbers.
+
 ## [0.4.0] - 2026-12-24
 
 ### Added
