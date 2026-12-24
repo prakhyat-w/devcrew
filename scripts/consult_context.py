@@ -2,7 +2,8 @@
 
 The consultant can't see the conversation, so the skill runs this as it loads and
 puts the output in the consultant's prompt: the coordinator's recent replies (saved
-by capture_message.py), the repository's state, and which project files exist.
+by capture_message.py), the consultant's own last reply (saved by subagent_stop.py),
+the repository's state, and which project files exist.
 Always exits 0, because a failing command would abort the skill.
 """
 
@@ -13,6 +14,7 @@ import sys
 from pathlib import Path
 
 from devcrew_common import (
+    CONSULT_FILE,
     JOURNAL_FILE,
     MESSAGES_FILE,
     STATE_DIR,
@@ -24,6 +26,7 @@ from devcrew_common import (
 )
 
 EARLIER_CHARS = 1500
+PREVIOUS_CONSULT_CHARS = 12000
 STATUS_LINES = 30
 PLACEHOLDER = re.compile(r"<[^<>\n]{3,}>")
 BRIEF_PATHS = ("docs/BRIEF.md", "BRIEF.md")
@@ -40,6 +43,14 @@ def recent_messages(dc_dir):
     except (OSError, ValueError):
         return []
     return [m for m in messages if isinstance(m, dict) and m.get("text")]
+
+
+def previous_consult(dc_dir):
+    try:
+        saved = json.loads((dc_dir / STATE_DIR / CONSULT_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return saved if isinstance(saved, dict) and isinstance(saved.get("text"), str) and saved["text"].strip() else None
 
 
 def open_prs(project):
@@ -102,6 +113,17 @@ def main(argv=None):
                 out += ["", f"Saved {m.get('ts', '?')}:", "", fenced(short)]
     else:
         out += ["None saved yet. Replies are saved from the next one the coordinator gives."]
+
+    previous = previous_consult(dc_dir)
+    if previous:
+        text = previous["text"]
+        if len(text) > PREVIOUS_CONSULT_CHARS:
+            text = text[:PREVIOUS_CONSULT_CHARS] + " …[cut]"
+        note = (f"Saved {previous.get('ts') or '?'} on branch `{previous.get('branch') or '?'}`, "
+                f"verdict {previous.get('verdict') or 'unknown'}. The owner may be asking about it. "
+                "Things may have changed since, so check it again rather than defend it. The owner's "
+                "answers to it are in docs/PLAN.md's decisions, if they were recorded.")
+        out += ["", "## Your previous review", note, "", fenced(text)]
 
     status = git(project, "status", "--short").splitlines()
     if len(status) > STATUS_LINES:

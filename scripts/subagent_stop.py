@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 from devcrew_common import (
+    CONSULT_FILE,
     STATE_DIR,
     append_journal,
     append_run,
@@ -119,6 +120,24 @@ def record_consultant(dc_dir, entry, message):
         count = f"{len(recs)} recommendation{'s' if len(recs) != 1 else ''}"
         title = f"Consultant review: {entry['verdict']} ({count})"
     append_journal(dc_dir, entry["branch"], title, "\n".join(recs))
+    save_last_consult(dc_dir, entry, message)
+
+
+def save_last_consult(dc_dir, entry, message):
+    """Keep the consultant's whole reply, so the next /devcrew:consult can see it. The journal
+    shortens each recommendation, and a follow-up question needs the reasoning behind it."""
+    if not message.strip():
+        return
+    state = dc_dir / STATE_DIR
+    try:
+        state.mkdir(parents=True, exist_ok=True)
+        tmp = state / (CONSULT_FILE + ".tmp")
+        tmp.write_text(json.dumps({"ts": entry.get("ts"), "branch": entry.get("branch"),
+                                   "verdict": entry.get("verdict"), "text": message}, indent=2),
+                       encoding="utf-8")
+        tmp.replace(state / CONSULT_FILE)
+    except OSError:
+        pass  # losing the copy only loses context for a follow-up; never fail the hook
 
 
 def agent_reply(data):

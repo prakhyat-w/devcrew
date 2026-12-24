@@ -13,6 +13,7 @@ STATE_DIR = "state"
 JOURNAL_FILE = "journal.md"
 CONFIG_FILE = "config.json"
 MESSAGES_FILE = "messages.json"  # the coordinator's recent replies, in STATE_DIR
+CONSULT_FILE = "consultant-last.json"  # the consultant's last full reply, in STATE_DIR
 JOURNAL_HEADER = (
     "# devcrew journal\n\n"
     "Written automatically by devcrew's hooks: every review, every time the test gate "
@@ -28,7 +29,7 @@ for _stream in (sys.stdout, sys.stderr):
 
 # Settings in .devcrew/config.json. Each key: (default, check, description).
 CONFIG_SPEC = {
-    "max_fix_rounds": (2, lambda v: _int_in(v, 0, 5), "an integer from 0 to 5"),
+    "max_fix_rounds": (4, lambda v: _int_in(v, 0, 5), "an integer from 0 to 5"),
     "gate_max_attempts": (3, lambda v: _int_in(v, 1, 5), "an integer from 1 to 5"),
     "gate_timeout_seconds": (540, lambda v: _int_in(v, 30, 570), "an integer from 30 to 570"),
     "protected_branches": ([], lambda v: isinstance(v, list) and all(isinstance(b, str) and b for b in v),

@@ -25,7 +25,7 @@ def test_invalid_values_fall_back_with_warnings(repo):
                  protected_branches=["develop"])
     config, warnings = load_config(repo / ".devcrew")
     assert config["gate_max_attempts"] == 3
-    assert config["max_fix_rounds"] == 2
+    assert config["max_fix_rounds"] == 4
     assert config["protected_branches"] == ["develop"]
     assert len(warnings) == 3
 

@@ -2,6 +2,22 @@
 
 All notable changes to devcrew. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-24
+
+### Added
+- The consultant remembers its last review. Its whole reply is saved to `.devcrew/state/consultant-last.json`, and the next `/devcrew:consult` shows it, so you can follow up ("About R3 from your last review: …") with the full reasoning rather than the journal's shortened lines. It numbers its new recommendations from R1 again and calls the earlier ones "previous R3", so approvals can't get mixed up between rounds.
+- A new icon and README graphics: the crew as a heist crew in front of the `main` vault, real numbers from a project built with devcrew, how a task goes, and three findings that passed their tests but not the review. The SVG sources are in `assets/src/`.
+- `docs/HOW-IT-WORKS.md`: the plugin's parts, what the guard checks, the test gate and how to customize, moved out of the README.
+
+### Changed
+- `max_fix_rounds` defaults to 4 instead of 2. On real work tasks averaged 3 reviews and some needed 4, so 2 fix rounds stopped tasks that were nearly done. A project whose `.devcrew/config.json` already sets it keeps its own value.
+- The README is rewritten around the crew: the Planner, the Hands, the Inspector, the Fixer and you, the Boss.
+
+## [0.3.7] - 2026-12-24
+
+### Fixed
+- `.gitattributes` sets LF line endings for every text file (`* text=auto eol=lf`), so a checkout on Windows matches what Anthropic's plugin directory validated. Before, `text=auto` let Git use CRLF there. Every file was already LF, so no file changes.
+
 ## [0.3.6] - 2026-12-24
 
 ### Changed
