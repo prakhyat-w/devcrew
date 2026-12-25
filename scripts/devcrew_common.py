@@ -28,6 +28,15 @@ for _stream in (sys.stdout, sys.stderr):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
 # Settings in .devcrew/config.json. Each key: (default, check, description).
+# The models the owner can pick per agent: the aliases the Agent tool's model parameter takes.
+MODEL_ALIASES = ("sonnet", "opus", "haiku", "fable")
+MODEL_ROLES = {"writer": "code-writer", "reviewer": "code-reviewer"}
+
+
+def _models_ok(value):
+    return isinstance(value, dict) and all(k in MODEL_ROLES and v in MODEL_ALIASES for k, v in value.items())
+
+
 CONFIG_SPEC = {
     "max_fix_rounds": (4, lambda v: _int_in(v, 0, 5), "an integer from 0 to 5"),
     "gate_max_attempts": (3, lambda v: _int_in(v, 1, 5), "an integer from 1 to 5"),
@@ -35,6 +44,8 @@ CONFIG_SPEC = {
     "protected_branches": ([], lambda v: isinstance(v, list) and all(isinstance(b, str) and b for b in v),
                            "a list of branch names"),
     "allow_force_with_lease": (False, lambda v: isinstance(v, bool), "true or false"),
+    "models": ({}, _models_ok, 'an object with "writer" and/or "reviewer" set to '
+               + ", ".join(MODEL_ALIASES[:-1]) + " or " + MODEL_ALIASES[-1]),
 }
 
 

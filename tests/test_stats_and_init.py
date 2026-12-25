@@ -121,3 +121,18 @@ def test_prs_without_an_approved_review_are_listed():
             "`feat/3-c`: changed after review)") in stats.render(s)
     assert "without an approved review" not in stats.render(stats.summarize(RUNS))
     assert stats.summarize(runs)["tasks"] == stats.summarize(RUNS)["tasks"]  # PRs aren't tasks
+
+
+def test_models_used_are_listed_per_agent():
+    runs = [
+        {"role": "writer", "agent_id": "w1", "branch": "feat/1", "model": "claude-sonnet-5-5", "tokens": {}},
+        {"role": "writer", "agent_id": "w1", "branch": "feat/1", "model": "claude-sonnet-5-5", "tokens": {}},
+        {"role": "writer", "agent_id": "w2", "branch": "feat/2", "model": "claude-opus-5-5", "tokens": {}},
+        {"role": "reviewer", "agent_id": "r1", "branch": "feat/1", "model": "claude-opus-5-5",
+         "verdict": "APPROVED", "findings": {}, "tokens": {}},
+    ]
+    s = stats.summarize(runs)
+    assert s["models_by_role"] == {"writer": {"claude-sonnet-5-5": 1, "claude-opus-5-5": 1},
+                                   "reviewer": {"claude-opus-5-5": 1}}
+    assert ("- **Models:** writer claude-sonnet-5-5 (1 run), claude-opus-5-5 (1 run); "
+            "reviewer claude-opus-5-5 (1 run)") in stats.render(s)
