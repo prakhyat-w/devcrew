@@ -2,6 +2,12 @@
 
 All notable changes to devcrew. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-24
+
+### Added
+- A `models` setting in `.devcrew/config.json` picks the model for the writer and the reviewer, for example `{"models": {"writer": "opus"}}`. The coordinator passes it each time it starts them, and the guard now also checks Agent calls: it blocks starting the writer or reviewer on any other model, and on a model the coordinator chose itself when the setting is empty. Before, the only way was editing the agent files, which an update overwrites.
+- `/devcrew:stats` lists the models each agent ran on.
+
 ## [0.4.1] - 2026-12-24
 
 ### Changed

@@ -109,3 +109,61 @@ def test_gate_attempts_from_config(repo):
     proc = run_hook("subagent_stop.py", payload, repo)
     assert proc.stdout.strip() == ""
     assert runs(repo)[-1]["sent_back"] is False
+
+
+def agent(name, model=None, tool="Agent"):
+    tool_input = {"subagent_type": name, "prompt": "do the task", "description": "task"}
+    if model:
+        tool_input["model"] = model
+    return {"tool_name": tool, "tool_input": tool_input}
+
+
+def test_models_setting_is_read(repo):
+    write_config(repo, models={"writer": "opus", "reviewer": "sonnet"})
+    config, warnings = load_config(repo / ".devcrew")
+    assert config["models"] == {"writer": "opus", "reviewer": "sonnet"} and warnings == []
+
+
+@pytest.mark.parametrize("models", [
+    {"writer": "gpt-5"}, {"writer": "claude-opus-5-5"}, {"writer": "inherit"},
+    {"consultant": "opus"}, ["opus"], {"writer": ["opus"]},
+])
+def test_bad_models_fall_back_with_a_warning(repo, models):
+    write_config(repo, models=models)
+    config, warnings = load_config(repo / ".devcrew")
+    assert config["models"] == {} and len(warnings) == 1 and "models" in warnings[0]
+
+
+def test_without_models_the_writer_starts_on_its_default(repo):
+    assert run_hook("guard.py", agent("devcrew:code-writer"), repo).returncode == 0
+    proc = run_hook("guard.py", agent("devcrew:code-writer", "opus"), repo)
+    assert proc.returncode == 2 and "only the owner picks" in proc.stderr
+
+
+def test_the_writer_must_start_on_the_owners_model(repo):
+    write_config(repo, models={"writer": "opus"})
+    assert run_hook("guard.py", agent("devcrew:code-writer", "opus"), repo).returncode == 0
+    for model in (None, "sonnet"):
+        proc = run_hook("guard.py", agent("devcrew:code-writer", model), repo)
+        assert proc.returncode == 2 and 'model "opus"' in proc.stderr
+    # The reviewer has no setting, so it still runs on its own default.
+    assert run_hook("guard.py", agent("devcrew:code-reviewer"), repo).returncode == 0
+
+
+def test_the_reviewer_setting_and_the_older_task_tool(repo):
+    write_config(repo, models={"reviewer": "sonnet"})
+    assert run_hook("guard.py", agent("devcrew:code-reviewer", "sonnet", tool="Task"), repo).returncode == 0
+    assert run_hook("guard.py", agent("devcrew:code-reviewer", tool="Task"), repo).returncode == 2
+
+
+def test_other_agents_are_left_alone(repo):
+    write_config(repo, models={"writer": "opus"})
+    for name in ("Explore", "other-plugin:code-writer", "code-writer"):
+        assert run_hook("guard.py", agent(name, "haiku"), repo).returncode == 0
+
+
+def test_the_guard_hook_sees_agent_calls():
+    from conftest import ROOT
+    hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text())
+    matcher = hooks["hooks"]["PreToolUse"][0]["matcher"].split("|")
+    assert {"Agent", "Task"} <= set(matcher)

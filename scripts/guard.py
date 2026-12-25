@@ -14,6 +14,8 @@ In projects that have a .devcrew/ directory, it blocks:
 - for the consultant: writing any file except BRIEF.md, any shell command outside a
   read-only list, reading outside the project, and web fetches that could carry data
 - for the reviewer: commands that change the branch or files in the project
+- starting devcrew's writer or reviewer on a model other than the one "models" sets
+  in .devcrew/config.json, or on any model of the agent's choosing when it sets none
 
 Commands are checked inside `bash -c`, `eval`, `$(...)`, backticks, `find -exec`,
 wrappers such as `sudo`, `env` and `xargs`, and heredocs fed to an interpreter, with git
@@ -36,6 +38,7 @@ from urllib.parse import urlsplit
 from devcrew_common import (
     CONFIG_FILE,
     DEVCREW_DIR,
+    MODEL_ROLES,
     config_file_error,
     current_branch,
     default_branch,
@@ -133,6 +136,7 @@ CONFIG_GIT_READS = {"diff", "log", "show", "status", "add", "blame", "ls-files"}
 DELETERS = {"rm", "rmdir", "unlink", "shred", "truncate"}
 FILE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 SEARCH_TOOLS = {"Read", "Grep", "Glob"}
+AGENT_TOOLS = {"Agent", "Task"}
 
 # The consultant: read-only commands only, inside the project.
 CONSULTANT_COMMANDS = {"cd", "ls", "cat", "head", "tail", "wc", "grep", "find", "pwd",
@@ -889,6 +893,22 @@ def search_tool_reason(tool, tool_input, project, consultant):
     return None
 
 
+def agent_reason(tool_input, config):
+    """The writer and reviewer run on the model the owner set in config.json, or on their own default."""
+    started = tool_input.get("subagent_type") or ""
+    for role, name in MODEL_ROLES.items():
+        if started != f"devcrew:{name}":
+            continue
+        wanted, got = config["models"].get(role), tool_input.get("model")
+        if wanted and got != wanted:
+            return (f'the owner set models.{role} to "{wanted}" in .devcrew/config.json: '
+                    f'start devcrew:{name} with model "{wanted}"')
+        if not wanted and got:
+            return (f"only the owner picks the {role}'s model: start devcrew:{name} without a model, "
+                    f"or ask the owner to set models.{role} in .devcrew/config.json")
+    return None
+
+
 def main():
     data = read_hook_input()
     project = project_dir(data)
@@ -913,6 +933,8 @@ def main():
         reason = search_tool_reason(tool, tool_input, project, consultant)
     elif tool in FILE_TOOLS:
         reason = file_tool_reason(tool_input, project, consultant)
+    elif tool in AGENT_TOOLS:
+        reason = agent_reason(tool_input, config)
     elif tool == "WebFetch" and consultant:
         reason = consultant_fetch_reason(tool_input.get("url"))
     if reason:

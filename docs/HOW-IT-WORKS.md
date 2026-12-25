@@ -20,12 +20,13 @@ The [README](../README.md) covers what the crew does. This page covers what's in
 
 ## What the guard checks
 
-Before every Bash, Read, Grep, Glob, Write, Edit and WebFetch tool call, `scripts/guard.py` checks the command, file path or URL. It blocks:
+Before every Bash, Read, Grep, Glob, Write, Edit, WebFetch and Agent tool call, `scripts/guard.py` checks the command, file path, URL or agent model. It blocks:
 
 - force-pushes and pushes to `main`, `master`, the default branch and any `protected_branches`
 - merging pull requests, with `gh` or GitHub's API
 - reading `.env` files, overwriting or staging one, and a recursive `grep` that would print one
 - changing `.devcrew/config.json` or deleting `.devcrew/`
+- starting the Hands or the Inspector on a model other than the one `models` sets, or on any model the Planner picks itself when it sets none
 
 It looks inside `bash -c`, `eval`, `$(...)`, `find -exec`, wrappers like `sudo` and `xargs`, and heredocs fed to a shell, and ignores text that doesn't run, such as comments, commit messages and PR bodies.
 
@@ -48,5 +49,6 @@ The Planner's first task in a new repository fills this in. Until then the gate 
 ## Customize
 
 - **Settings:** see [Settings](../README.md#settings) in the README.
-- **Models and effort:** edit `model` and `effort` in the frontmatter of `agents/*.md`.
+- **Models:** set `models` in `.devcrew/config.json`; see [Picking the models](../README.md#picking-the-models).
+- **Effort:** edit `effort` in the frontmatter of `agents/*.md` in a copy of the plugin. An update replaces the installed files.
 - **Use the Planner only some of the time:** remove `"agent"` from `.claude/settings.json`, and mention `@agent-devcrew:coordinator` when you want it.

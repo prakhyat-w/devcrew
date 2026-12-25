@@ -36,6 +36,7 @@ def summarize(runs):
         "agents": {}, "first_ts": None, "last_ts": None,
     })
     coordinator, consultant, prs = {}, {}, {}
+    models = {"writer": {}, "reviewer": {}}
     for r in runs:
         role = r.get("role")
         if role == "pr":
@@ -54,6 +55,8 @@ def summarize(runs):
         t["last_ts"] = r.get("ts")
         # Transcript totals are cumulative per agent, so the last record wins.
         t["agents"][r.get("agent_id")] = (role, r.get("tokens") or {})
+        if r.get("model"):
+            models[role][r.get("agent_id")] = r["model"]
         if role == "writer":
             t["gate_blocks"] += 1 if r.get("sent_back") else 0
             t["diff"] = r.get("diff") or t["diff"]
@@ -112,6 +115,8 @@ def summarize(runs):
         "insertions": sum(r["insertions"] for r in rows),
         "deletions": sum(r["deletions"] for r in rows),
         "tokens_by_role": tokens_by_role,
+        # How many runs of each agent used each model, so a change of model shows up.
+        "models_by_role": {role: dict(Counter(m.values()).most_common()) for role, m in models.items() if m},
         "consultant_runs": dict(consult_verdicts.most_common()),
         "prs_logged": len(prs),
         "prs_without_approved_review": [
@@ -167,6 +172,10 @@ def render(s):
                    "changed-after-review": "changed after review"}
         lines.append(f"- **PRs opened without an approved review:** {len(unreviewed)} of {s['prs_logged']} ("
                      + ", ".join(f"`{p['branch']}`: {reasons.get(p['review'], p['review'])}" for p in unreviewed) + ")")
+    if s.get("models_by_role"):
+        lines.append("- **Models:** " + "; ".join(
+            f"{role} " + ", ".join(f"{model} ({n} run{'s' if n != 1 else ''})" for model, n in used.items())
+            for role, used in s["models_by_role"].items()))
     if s["consultant_runs"]:
         lines.append(f"- **Consultant runs:** {sum(s['consultant_runs'].values())} ("
                      + ", ".join(f"{v.lower()}: {n}" for v, n in s["consultant_runs"].items()) + ")")

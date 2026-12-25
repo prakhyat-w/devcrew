@@ -25,7 +25,7 @@ devcrew is a [Claude Code](https://code.claude.com) plugin that turns your brief
 
 ![The Planner (devcrew:coordinator), the Hands (devcrew:code-writer), the Inspector (devcrew:code-reviewer), the Fixer (devcrew:consultant), and you, the Boss](assets/crew.png)
 
-The Inspector is the one that matters. It runs on Opus at high effort, can't edit anything, and only sees the task and the diff, never the writer's opinion of its own work. Every finding has to name a file and a line, and a category: `bug`, `security`, `acceptance`, `tests`, `slop`, `scope`, `deps` or `consistency`.
+The Inspector is the one that matters. It runs on Opus at high effort by default, can't edit anything, and only sees the task and the diff, never the writer's opinion of its own work. Every finding has to name a file and a line, and a category: `bug`, `security`, `acceptance`, `tests`, `slop`, `scope`, `deps` or `consistency`.
 
 ## How the job goes
 
@@ -149,6 +149,19 @@ The 19 unrecorded tasks come from an earlier version that couldn't always read t
 | `gate_timeout_seconds` | `540` | How long `.devcrew/check.sh` may run (30 to 570). |
 | `protected_branches` | `[]` | Branches the crew can't push to, besides `main`, `master` and the default branch. |
 | `allow_force_with_lease` | `false` | Lets the crew run `git push --force-with-lease` on feature branches, for example after a rebase. `--force` stays blocked. |
+| `models` | `{}` | The model for the Hands and the Inspector, for example `{"writer": "opus"}`. Each of `writer` and `reviewer` takes `sonnet`, `opus`, `haiku` or `fable`. Without it, the Hands run on Sonnet and the Inspector on Opus. |
+
+### Picking the models
+
+To have Opus write as well as review:
+
+```json
+{ "models": { "writer": "opus" } }
+```
+
+The Planner passes the model each time it starts the Hands or the Inspector, and the guard blocks a start on any other model, so the setting holds and updates don't touch it. `/devcrew:stats` lists the models each agent ran on, so you can compare. Effort stays as each agent's file sets it, and the Fixer keeps its own model, because you start it with `/devcrew:consult`, not the Planner.
+
+A stronger writer doesn't make the Inspector less useful. The review catches what the writer was sure about because it starts from fresh context and can't edit anything, not because it runs on a bigger model.
 
 Without the file, the defaults apply. A value out of range or an unknown key falls back to the default, with a warning in `/devcrew:init` and `/devcrew:consult`. The test gate is `.devcrew/check.sh`, a plain shell script you control; a non-zero exit fails it. The Planner's first task in a new repository fills it in.
 
@@ -173,7 +186,7 @@ Without the file, the defaults apply. A value out of range or an unknown key fal
 
 devcrew runs on your machine, and its hooks only act in repositories with a `.devcrew/` folder.
 
-- **Before every Bash, Read, Grep, Glob, Write, Edit and WebFetch tool call:** `scripts/guard.py` checks the command, path or URL against the house rules above. It also checks commands inside `bash -c`, `eval`, `$(...)`, `find -exec`, wrappers like `sudo` and `xargs`, and heredocs fed to a shell, and ignores text that doesn't run, such as comments, commit messages and PR bodies.
+- **Before every Bash, Read, Grep, Glob, Write, Edit, WebFetch and Agent tool call:** `scripts/guard.py` checks the command, path, URL or agent model against the house rules and settings above. It also checks commands inside `bash -c`, `eval`, `$(...)`, `find -exec`, wrappers like `sudo` and `xargs`, and heredocs fed to a shell, and ignores text that doesn't run, such as comments, commit messages and PR bodies.
 - **After every Bash tool call:** `scripts/pr_log.py` notes each `gh pr create` in the journal, and flags a pull request opened without an approved review.
 - **When the Hands finish:** `scripts/subagent_stop.py` runs your `.devcrew/check.sh` and records the result.
 - **When the Inspector or the Fixer finishes:** the same script records the verdict and findings. For the Fixer it also keeps its whole last reply in `.devcrew/state/`, for the next `/devcrew:consult`.
