@@ -7,6 +7,7 @@ All notable changes to devcrew. The format follows [Keep a Changelog](https://ke
 ### Added
 - A `models` setting in `.devcrew/config.json` picks the model for the writer and the reviewer, for example `{"models": {"writer": "opus"}}`. The coordinator passes it each time it starts them, and the guard now also checks Agent calls: it blocks starting the writer or reviewer on any other model, and on a model the coordinator chose itself when the setting is empty. Before, the only way was editing the agent files, which an update overwrites.
 - `/devcrew:stats` lists the models each agent ran on.
+- The README's "Pull your first job" walks through the whole flow for a new project: set up, draft the brief with `/devcrew:brief`, settle its open questions, then plan and build with the Planner. A new diagram shows it end to end.
 
 ## [0.4.1] - 2026-12-24
 
