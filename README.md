@@ -69,19 +69,35 @@ devcrew works in Claude Code only: the terminal, the IDE extensions and the desk
 
 ## Pull your first job
 
-1. **Case the joint.** In a session opened in your repository, run `/devcrew:init`. It creates `.devcrew/check.sh` (the test gate), `.devcrew/config.json` (settings), a `CLAUDE.md` template, `docs/OWNER.md` (your goals, for the Fixer) and `.gitignore` entries, and sets `"agent": "devcrew:coordinator"` in `.claude/settings.json` so new sessions start with the Planner.
-2. **Fill in `docs/OWNER.md`, then commit to `main` yourself.** The crew can't push there:
+devcrew runs the whole job, from an idea to merged pull requests, not only the review.
+
+![Once per project: /devcrew:init sets up the repo, you fill in OWNER.md and commit, the Fixer's /devcrew:brief writes BRIEF.md and you answer its open questions until none are left, the Planner writes PLAN.md, and you approve it, optionally after checking it with /devcrew:consult. For every task: the Hands write the change, the test gate runs check.sh, the Inspector reviews it read-only, and you merge the pull request, then say "merged, continue" for the next task.](assets/flow.png)
+
+For a new project:
+
+1. **Case the joint.** In a session opened in your repository, run `/devcrew:init`. It creates `.devcrew/check.sh` (the test gate), `.devcrew/config.json` (settings), a `CLAUDE.md` template, `docs/OWNER.md` and `.gitignore` entries, and sets `"agent": "devcrew:coordinator"` in `.claude/settings.json` so new sessions start with the Planner.
+2. **Tell the crew who's boss.** Write the one-line description in `CLAUDE.md`, and your goals, constraints and settled decisions in `docs/OWNER.md`. The Fixer reads OWNER.md every time, so its advice is only as specific as that file. Change [settings](#settings) such as the models now if you want to. Then commit to `main` yourself, since the crew can't push there:
    ```bash
    git add . && git commit -m "chore: set up devcrew" && git push
    ```
-3. **Give the Planner the job.** Open a new session:
-   > Build a REST API for tracking book loans with FastAPI and SQLite. Task 1: set up the project and make .devcrew/check.sh run pytest and ruff. Write docs/PLAN.md, then stop so I can review it.
-4. **Approve the plan.** The crew works through the tasks and reports after each pull request:
+3. **Draw up the plans with the Fixer.** Run `/devcrew:brief` with your idea in as much detail as you have:
+   > /devcrew:brief A web app that lets small clinics book appointments by text message. Patients don't need an account. Clinics pay monthly.
+
+   The Fixer researches similar products, the libraries and services it would use (current versions and licenses), and the risks, then writes `docs/BRIEF.md`: the goal, scope, security requirements, stack, milestones with acceptance checks, and a definition of done. What it needs from you goes under "Open questions for the owner" at the top, each with its recommended answer.
+4. **Settle the open questions.** Read the brief, commit it, and answer with `/devcrew:brief here are my answers: …`. Repeat until none are left. Committing between rounds means each round's changes show up as a diff. To think something through without changing the brief, ask `/devcrew:consult` instead.
+5. **Hand the brief to the Planner.** Start a new session, which opens as the Planner:
+   > Plan from docs/BRIEF.md. Write docs/PLAN.md and stop so I can review it.
+
+   Before you approve it, you can have the Fixer check the plan with `/devcrew:consult`.
+6. **Approve the plan.** The crew works through the tasks and reports after each pull request:
    ```text
    Done:     #2 Loan endpoints — https://github.com/you/app/pull/3 (review rounds: 2)
    Next:     #3 Overdue notifications
    ```
-5. **Review and merge each pull request**, then say `merged, continue`. Not sure about a call it made? Ask the Fixer.
+7. **Review and merge each pull request**, then say `merged, continue`. Not sure about a call it made? Ask the Fixer. Start a new session at each milestone to keep token use down, and run `/devcrew:brief` again when the plan needs to change direction.
+
+**Already have a project?** Skip steps 3 and 4, and give the Planner a brief in your own words:
+> Add CSV export to the reports page. Task 1: make .devcrew/check.sh run pytest and ruff. Write docs/PLAN.md, then stop so I can review it.
 
 ## Commands
 
